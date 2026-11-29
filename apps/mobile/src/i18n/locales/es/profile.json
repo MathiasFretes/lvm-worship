@@ -1,26 +1,26 @@
 {
-  "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
-  "title": "Account",
+  "_meta": {"reviewer": "", "reviewedAt": "", "needsReview": true},
+  "title": "Cuenta",
   "sections": {
-    "profile": "PROFILE",
-    "security": "SECURITY",
-    "connections": "CONNECTIONS"
+    "profile": "PERFIL",
+    "security": "SEGURIDAD",
+    "connections": "CONEXIONES"
   },
-  "yourIcon": "Your icon",
-  "name": "Name",
-  "email": "Email",
-  "changePassword": "Change password",
+  "yourIcon": "Tu ícono",
+  "name": "Nombre",
+  "email": "Correo electrónico",
+  "changePassword": "Cambiar contraseña",
   "nameSheet": {
-    "title": "Your name",
-    "placeholder": "Alex Brown",
-    "hint": "This is the name shown on your profile and in greetings.",
-    "save": "Save",
-    "saving": "Saving…",
-    "saveFailedTitle": "Couldn't save your name",
-    "saveFailedMessage": "Please check your connection and try again."
+    "title": "Tu nombre",
+    "placeholder": "Ej.: María",
+    "hint": "Este nombre se muestra en tu perfil y en los saludos.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saveFailedTitle": "No se pudo guardar tu nombre",
+    "saveFailedMessage": "Revisá tu conexión y volvé a intentarlo."
   },
-  "logOut": "Log out",
-  "logOutHint": "Signs you out of La Voz Misionera on this device.",
-  "deleteAccount": "Delete account",
-  "deleteAccountHint": "Permanently deletes your account and all of your data."
+  "logOut": "Cerrar sesión",
+  "logOutHint": "Cierra tu sesión de La Voz Misionera en este dispositivo.",
+  "deleteAccount": "Eliminar cuenta",
+  "deleteAccountHint": "Elimina de forma permanente tu cuenta y todos tus datos."
 }

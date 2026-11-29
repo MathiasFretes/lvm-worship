@@ -13,6 +13,9 @@
       "sendError": "Could not send the repertoire. Your local copy is safe. Check your connection and retry.",
       "loadError": "Could not update the Service context. Saved local work has been kept. Check your connection and retry.",
       "noAccess": "This service is unavailable or your permission changed. Your local repertoire has been kept.",
+      "permissionDenied": "You do not have permission to access this service. Ask your church leader for access. Your local repertoire has been kept.",
+      "sessionExpired": "Your session is no longer valid. Sign in again. Your local repertoire has been kept.",
+      "unavailable": "This service is unavailable. Ask your church leader for an updated link. Your local repertoire has been kept.",
       "noContext": "Connect to load this service for the first time.",
       "invalidLink": "This Service link is unavailable. Open a new preparation link from LVM Service."
     },
