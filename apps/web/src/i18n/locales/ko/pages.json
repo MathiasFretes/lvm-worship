@@ -238,6 +238,9 @@
     "pending": "검토 대기"
   },
   "setlist": {
+    "offlineUsage": "다운로드한 곡목록: {{total}} · {{size}} KiB",
+    "offlineContents": "곡 {{songs}}개 · 성경 본문 {{readings}}개 · {{size}} KiB",
+    "cancelOfflinePreparation": "다운로드 준비 취소",
     "title": "셋리스트 빌더",
     "saved": "(저장됨)",
     "shareSet": "셋 공유",

@@ -238,6 +238,9 @@
     "pending": "Beklemede"
   },
   "setlist": {
+    "offlineUsage": "İndirilen repertuvarlar: {{total}} · {{size}} KiB",
+    "offlineContents": "{{songs}} şarkı girişi · {{readings}} okuma · {{size}} KiB",
+    "cancelOfflinePreparation": "İndirme hazırlığını iptal et",
     "title": "Set Listesi Oluşturucu",
     "saved": "(kaydedildi)",
     "shareSet": "Seti Paylaş",

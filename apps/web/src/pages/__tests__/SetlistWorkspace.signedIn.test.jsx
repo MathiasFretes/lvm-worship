@@ -172,6 +172,10 @@ vi.mock('../../hooks/useSongs', () => ({ useSongs: () => ({ songs: SONGS, loadin
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ isLoggedIn: true, role, session: { user: { id: 'user-1' } }, user: { id: 'user-1' }, profile: null, hasMinRole: () => false, loading: false }),
 }))
+vi.mock('../../features/setlist/offlineRehearsal', async importOriginal => {
+  const original = await importOriginal()
+  return { ...original, downloadRehearsal: vi.fn(original.downloadRehearsal) }
+})
 
 let SetlistWorkspacePage
 
@@ -240,6 +244,23 @@ const SEEDED = [
 ]
 
 describe('setlist workspace, signed in', () => {
+  it('lets a musician cancel a pending download without reporting a failed save', async () => {
+    db = newDb(SEEDED)
+    const { downloadRehearsal } = await import('../../features/setlist/offlineRehearsal')
+    let signal
+    downloadRehearsal.mockImplementationOnce((_input, deps) => new Promise((_resolve, reject) => {
+      signal = deps.signal
+      signal.addEventListener('abort', () => reject(Object.assign(new Error('Cancelled'), { name: 'AbortError' })), { once: true })
+    }))
+    const user = renderAt('/setlists/set-1')
+    await screen.findByRole('heading', { name: /Sunday Morning/ })
+    await user.click(screen.getByRole('button', { name: 'Save rehearsal' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancel download preparation' }))
+    expect(signal.aborted).toBe(true)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel download preparation' })).not.toBeInTheDocument())
+    expect(screen.queryByText('Could not save')).not.toBeInTheDocument()
+    expect(db.entries.get('set-1')[0].song_id).toBe('uuid-abba')
+  })
   it('lists the personal setlists with their song counts', async () => {
     db = newDb(SEEDED)
     renderAt('/setlists')
