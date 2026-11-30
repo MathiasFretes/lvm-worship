@@ -1,5 +1,9 @@
 {
-  "_meta": { "needsReview": true, "reviewer": "", "reviewedAt": "" },
+  "_meta": {
+    "needsReview": true,
+    "reviewer": "",
+    "reviewedAt": ""
+  },
   "tools": "Song tools",
   "scroll": "Auto-scroll",
   "columns": "Columns",
@@ -60,5 +64,11 @@
   "columnWidth": "Column width",
   "previousColumns": "Previous columns",
   "nextColumns": "Next columns",
-  "mobileColumns": "Two columns are available on wider screens."
+  "mobileColumns": "Two columns are available on wider screens.",
+  "readingChords": "Chord reading",
+  "relativeDegrees": "Degrees relative to the selected key",
+  "simplify": "Simplify chord extensions",
+  "simplifySus": "Also simplify sus chords",
+  "simplifyAdd": "Also simplify add chords",
+  "displayOnly": "Changes reading only. The saved arrangement and exports keep their original chords. Minor-key degrees use the natural minor scale."
 }

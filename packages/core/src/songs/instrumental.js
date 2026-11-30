@@ -19,9 +19,7 @@ export function transposeInstrumental(spec, steps = 0, preferFlat = false, opts 
   const transposed = steps
     ? chords.map(sym => transposeSymPrefer(sym, steps, preferFlat))
     : chords.slice()
-  const mapped = style === 'solfege'
-    ? transposed.map(sym => formatChord(sym, { style }))
-    : transposed
+  const mapped = transposed.map(sym => formatChord(sym, { ...opts, style }))
   return { chords: mapped, repeat }
 }
 

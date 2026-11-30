@@ -1,5 +1,9 @@
 {
-  "_meta": { "needsReview": true, "reviewer": "", "reviewedAt": "" },
+  "_meta": {
+    "needsReview": true,
+    "reviewer": "",
+    "reviewedAt": ""
+  },
   "tools": "Herramientas de la canción",
   "scroll": "Desplazar",
   "columns": "Dividir en columnas",
@@ -60,5 +64,11 @@
   "columnWidth": "Ancho de columnas",
   "previousColumns": "Columnas anteriores",
   "nextColumns": "Columnas siguientes",
-  "mobileColumns": "Las dos columnas están disponibles en pantallas más anchas."
+  "mobileColumns": "Las dos columnas están disponibles en pantallas más anchas.",
+  "readingChords": "Lectura de acordes",
+  "relativeDegrees": "Grados relativos al tono seleccionado",
+  "simplify": "Simplificar extensiones de acordes",
+  "simplifySus": "Simplificar también acordes sus",
+  "simplifyAdd": "Simplificar también acordes add",
+  "displayOnly": "Solo cambia la lectura. El arreglo guardado y las exportaciones conservan los acordes originales. En tonos menores se usa la escala menor natural."
 }
