@@ -107,7 +107,15 @@
     "columns": "단",
     "screen": "화면",
     "hideControlsWhenIdle": "대기 시 컨트롤 숨기기",
-    "keepScreenAwake": "화면 켜 두기"
+    "keepScreenAwake": "화면 켜 두기",
+    "readingChords": "Chord reading",
+    "relativeDegrees": "Degrees relative to the selected key",
+    "simplify": "Simplify chord extensions",
+    "simplifySus": "Also simplify sus chords",
+    "simplifyAdd": "Also simplify add chords",
+    "displayOnly": "Changes reading only. Saved arrangements, diagrams and exports keep their original chords. Minor-key degrees use the natural minor scale.",
+    "savingReading": "Saving reading preferences…",
+    "readingSaveError": "Reading preferences could not be saved or recovered. Try changing the option again."
   },
   "transpose": {
     "down": "조 내림",

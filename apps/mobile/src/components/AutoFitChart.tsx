@@ -15,6 +15,7 @@ import {
   columnWidthFor,
   type ColumnPlan,
 } from '../lib/columnLayout'
+import { chordDisplayOptions, useChordReading } from '../lib/chordReading'
 import { useTheme } from '../theme/ThemeProvider'
 
 // Auto-fitting chart: picks the column count (up to `maxColumns`) and the font
@@ -43,6 +44,7 @@ type Props = {
   /** Pinned scale when the user took manual control; null = auto-fit. */
   fontScale: number | null
   chordStyle?: ChordStyle
+  displayKey?: string
   /** Column ceiling, already capped by columnCapacity. */
   maxColumns: number
   /** Visible chart height with the chrome showing. */
@@ -119,6 +121,7 @@ export default function AutoFitChart({
   showSections = true,
   fontScale,
   chordStyle = 'letters',
+  displayKey,
   maxColumns,
   viewportHeight,
   viewportHeightChromeHidden,
@@ -126,6 +129,7 @@ export default function AutoFitChart({
   cacheId,
 }: Props) {
   const t = useTheme()
+  const { options: readingOptions } = useChordReading()
   const [width, setWidth] = useState(0)
 
   // Same renderable-section filter ChordChart applies, so indices line up.
@@ -142,20 +146,22 @@ export default function AutoFitChart({
   // live ones. Chords still re-render immediately on a transpose tap; only the
   // layout search waits for tapping to stop. Three quick ± taps used to start
   // three overlapping searches, each up to a dozen offscreen song mounts.
-  const liveKey = columnMeasureKey({ width, steps, preferFlat, chordStyle, showChords, showSections })
+  const liveKey = columnMeasureKey({ width, steps, preferFlat, chordStyle, showChords, showSections, displayKey, readingOptions })
   const [settled, setSettled] = useState(() => ({
     key: liveKey,
     width,
     steps,
     preferFlat,
     chordStyle,
+    displayKey,
+    readingOptions,
     showChords,
     showSections,
   }))
 
   useEffect(() => {
     if (settled.key === liveKey) return
-    const next = { key: liveKey, width, steps, preferFlat, chordStyle, showChords, showSections }
+    const next = { key: liveKey, width, steps, preferFlat, chordStyle, showChords, showSections, displayKey, readingOptions }
     // A width change is a real layout event (first measure, rotation, split
     // view), not a rapid gesture — adopt it at once so nothing is measured at a
     // stale width. Only the user-driven inputs settle.
@@ -165,7 +171,7 @@ export default function AutoFitChart({
     }
     const id = setTimeout(() => setSettled(next), MEASURE_SETTLE_MS)
     return () => clearTimeout(id)
-  }, [settled, liveKey, width, steps, preferFlat, chordStyle, showChords, showSections])
+  }, [settled, liveKey, width, steps, preferFlat, chordStyle, showChords, showSections, displayKey, readingOptions])
 
   const scope = useCacheScope(cacheId, doc)
   const samples = samplesFor(scope, settled.key)
@@ -183,7 +189,7 @@ export default function AutoFitChart({
         if (!line.instrumental) continue
         const rows: string[] = formatInstrumental(
           transposeInstrumental(line.instrumental, settled.steps, settled.preferFlat, {
-            style: settled.chordStyle,
+            ...chordDisplayOptions(settled.chordStyle, settled.displayKey, settled.readingOptions),
           }),
         )
         for (const row of rows) longest = Math.max(longest, row.length)
@@ -248,8 +254,10 @@ export default function AutoFitChart({
       showSections,
       fontScale: plan.fontScale,
       chordStyle,
+      displayKey,
+      readingOptions,
     }),
-    [steps, preferFlat, showChords, showSections, plan.fontScale, chordStyle],
+    [steps, preferFlat, showChords, showSections, plan.fontScale, chordStyle, displayKey, readingOptions],
   )
 
   // The offscreen pass must render the SETTLED inputs, not the live ones —
@@ -264,6 +272,8 @@ export default function AutoFitChart({
             showChords: settled.showChords,
             showSections: settled.showSections,
             chordStyle: settled.chordStyle,
+            displayKey: settled.displayKey,
+            readingOptions: settled.readingOptions,
             fontScale: pending.fontScale,
           }
         : null,

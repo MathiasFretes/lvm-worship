@@ -7,16 +7,17 @@ import type { ChordStyle } from './ChordChart'
 import type { ColumnCount } from '../lib/columnCapacity'
 import { useFormSheet } from '../lib/formSheetHost'
 import { useTheme } from '../theme/ThemeProvider'
+import { setChordReadingOption, useChordReading, type ChordReadingOptions } from '../lib/chordReading'
 
 // Re-export so existing screen imports (`from './ViewOptionsSheet'`) keep working.
 export { type Accidental, defaultAccidental, resolvePreferFlat } from './AccidentalToggle'
 
 // The viewer's "View options" sheet (••• button). Everything is
-// controlled/ephemeral — the screen owns the state, nothing persists.
+// controlled by the screen except for the shared, persisted reading options.
 // Presented via the native formSheet route (src/lib/formSheetHost.ts): a
 // bottom sheet on phones, a centered narrow form sheet on tablets.
-// CHORD STYLE has no Numbers segment: no Nashville conversion exists in core
-// yet (flagged for a future pass).
+// Relative degrees and simplification are separate persisted reading options;
+// the absolute notation remains available for keys, capo and export labels.
 
 export const FONT_SCALE_MIN = 0.8
 export const FONT_SCALE_MAX = 1.6
@@ -240,6 +241,8 @@ function ViewOptionsContent({
           </View>
         ) : null}
 
+        {onChordStyle ? <ChordReadingControls /> : null}
+
         {/* Columns — tablet-only layout ceiling, a global preference. The
             options run 1..maxColumns (2 on an iPad mini, 3 on larger tablets).
             It is a CEILING: auto-fit uses fewer columns when fewer give bigger
@@ -285,4 +288,27 @@ function ViewOptionsContent({
       </View>
     </FormSheetShell>
   )
+}
+
+function ChordReadingControls() {
+  const theme = useTheme()
+  const { t } = useTranslation('song')
+  const { options, saving, error } = useChordReading()
+  const keys: (keyof ChordReadingOptions)[] = ['relativeDegrees', 'simplify', 'simplifySus', 'simplifyAdd']
+  return <View>
+    <OverlineLabel>{t('viewOptions.readingChords')}</OverlineLabel>
+    {keys.map(key => <View key={key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: theme.spacing.sm }}>
+      <Text style={{ ...theme.typography.body, color: theme.colors.ink, flex: 1, marginRight: theme.spacing.md }}>{t(`viewOptions.${key}`)}</Text>
+      <Switch
+        value={options[key]}
+        disabled={saving || ((key === 'simplifySus' || key === 'simplifyAdd') && !options.simplify)}
+        onValueChange={value => { void setChordReadingOption(key, value).catch(() => undefined) }}
+        trackColor={{ true: theme.colors.accent }}
+        accessibilityLabel={t(`viewOptions.${key}`)}
+      />
+    </View>)}
+    <Text style={{ ...theme.typography.body, color: theme.colors.sec }}>{t('viewOptions.displayOnly')}</Text>
+    {saving ? <Text accessibilityLiveRegion="polite" style={{ ...theme.typography.body, color: theme.colors.sec }}>{t('viewOptions.savingReading')}</Text> : null}
+    {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ ...theme.typography.body, color: theme.colors.danger }}>{t('viewOptions.readingSaveError')}</Text> : null}
+  </View>
 }

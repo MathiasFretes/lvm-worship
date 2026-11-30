@@ -107,7 +107,15 @@
     "columns": "Sütunlar",
     "screen": "Ekran",
     "hideControlsWhenIdle": "Boştayken kontrolleri gizle",
-    "keepScreenAwake": "Ekranı açık tut"
+    "keepScreenAwake": "Ekranı açık tut",
+    "readingChords": "Chord reading",
+    "relativeDegrees": "Degrees relative to the selected key",
+    "simplify": "Simplify chord extensions",
+    "simplifySus": "Also simplify sus chords",
+    "simplifyAdd": "Also simplify add chords",
+    "displayOnly": "Changes reading only. Saved arrangements, diagrams and exports keep their original chords. Minor-key degrees use the natural minor scale.",
+    "savingReading": "Saving reading preferences…",
+    "readingSaveError": "Reading preferences could not be saved or recovered. Try changing the option again."
   },
   "transpose": {
     "down": "Tonu düşür",

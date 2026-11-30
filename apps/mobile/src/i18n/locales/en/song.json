@@ -106,7 +106,15 @@
     "columns": "Columns",
     "screen": "Screen",
     "hideControlsWhenIdle": "Hide controls when idle",
-    "keepScreenAwake": "Keep screen awake"
+    "keepScreenAwake": "Keep screen awake",
+    "readingChords": "Chord reading",
+    "relativeDegrees": "Degrees relative to the selected key",
+    "simplify": "Simplify chord extensions",
+    "simplifySus": "Also simplify sus chords",
+    "simplifyAdd": "Also simplify add chords",
+    "displayOnly": "Changes reading only. Saved arrangements, diagrams and exports keep their original chords. Minor-key degrees use the natural minor scale.",
+    "savingReading": "Saving reading preferences…",
+    "readingSaveError": "Reading preferences could not be saved or recovered. Try changing the option again."
   },
   "transpose": {
     "down": "Transpose down",

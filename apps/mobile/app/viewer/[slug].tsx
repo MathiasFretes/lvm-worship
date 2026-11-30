@@ -365,6 +365,7 @@ export default function ViewerScreen() {
               }}
             >
               <AutoFitChart
+                  displayKey={effectiveKey}
                 doc={doc}
                 steps={steps}
                 preferFlat={preferFlat}
