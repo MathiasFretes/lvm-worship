@@ -14,7 +14,7 @@ const add = (draft: ConnectedWorshipDraft): ConnectedWorshipDraft => ({ ...draft
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const annexId = '00000000-0000-4000-8000-000000000015'
 const selected: SelectedArrangement = { churchId, annexId, id: otherId, revision: 2, name: 'Acústico', snapshot: {
-  songId: 'versioned-source', title: 'Canción versionada', key: 'G', arrangement: [2],
+  songId: '00000000-0000-4000-8000-000000000016', title: 'Canción versionada', key: 'G', arrangement: [2],
   sections: [{ kind: 'chorus', label: 'Coro', lines: [{ text: '😀 [literal] Cantamos', chords: [{ symbol: 'G/B', index: 3 }] }] }],
 } }
 const addVersion = (draft: ConnectedWorshipDraft): ConnectedWorshipDraft => ({ ...draft, entries: [...draft.entries, {
@@ -309,4 +309,42 @@ it('blocks tampered version operations and dispatch when persistence fails', asy
   await expect(otherRepo.queue()).rejects.toThrow('Storage full')
   expect((await otherRepo.read()).pending).toBeNull()
   expect(other.request).toHaveBeenCalledTimes(1)
+})
+
+it('restores structured server lyrics and exact provenance without a ChordPro round-trip', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  const draft = addVersion({ context, entries: [] })
+  const plan = buildConnectedWorshipPlan(draft)
+  app.request.mockResolvedValueOnce(response({ ...exchange, revision: 4, plan }))
+    .mockResolvedValueOnce(response([{ ordinal: 1, arrangementId: selected.id, revision: selected.revision }]))
+    .mockResolvedValueOnce(response([{ id: selected.id, sourceSongId: selected.snapshot.songId, revision: selected.revision,
+      document: { name: selected.name, genre: '', preparation: 'new', links: [], song: selected.snapshot } }]))
+  const restored = await repo.refresh()
+  expect(restored.draft!.entries[0].arrangement).toEqual(selected)
+  expect(buildConnectedWorshipPlan(restored.draft!)).toEqual(plan)
+  const queued = await repo.queue()
+  expect(queued.pending!.selections![0]).toEqual({ version: selected, key: 'A' })
+  expect(queued.pending!.input.plan).toEqual(plan)
+})
+
+it('rejects inconsistent provenance instead of silently treating it as an ordinary song', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  const plan = buildConnectedWorshipPlan(addVersion({ context, entries: [] }))
+  plan.songs[0].sections[0].lines[0].text = 'Content does not match the recorded version'
+  app.request.mockResolvedValueOnce(response({ ...exchange, revision: 4, plan }))
+    .mockResolvedValueOnce(response([{ ordinal: 1, arrangementId: selected.id, revision: selected.revision }]))
+    .mockResolvedValueOnce(response([{ id: selected.id, sourceSongId: selected.snapshot.songId, revision: selected.revision,
+      document: { name: selected.name, genre: '', preparation: 'new', links: [], song: selected.snapshot } }]))
+  await expect(repo.refresh()).rejects.toThrow('does not match')
+  expect((await repo.read()).draft).toBeNull()
+})
+
+it('keeps literal unversioned server snapshots without inventing arrangement provenance', async () => {
+  const app = setup(), repo = app.open()
+  const plan = buildConnectedWorshipPlan(addVersion({ context, entries: [] }))
+  app.request.mockResolvedValueOnce(response({ ...exchange, revision: 4, plan }))
+  const restored = await repo.refresh()
+  expect(restored.draft!.entries[0].arrangement).toBeUndefined()
+  expect(restored.draft!.entries[0].snapshot).toEqual(plan.songs[0])
+  expect((await repo.queue()).pending!.input.plan).toEqual(plan)
 })

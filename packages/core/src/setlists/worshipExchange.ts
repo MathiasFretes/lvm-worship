@@ -1,6 +1,5 @@
 import { buildWorshipPlanFromSetlist, parseWorshipContext, toSong } from './worshipPlan.js'
-import { draftFromWorshipPlan } from './worshipDraft.js'
-import { arrangementSelectionCommand, arrangementSongInKey, parseSelectedArrangement, type SelectedArrangement } from './arrangementVersions'
+import { arrangementSelectionCommand, arrangementSongInKey, createArrangementCatalog, parseArrangementSong, parseSelectedArrangement, selectArrangementVersion, type ArrangementSong, type SelectedArrangement } from './arrangementVersions'
 
 export type WorshipScope = { userId: string; churchId: string; serviceId: string; branchId: string; annexId?: string }
 export type WorshipEntry = {
@@ -8,6 +7,7 @@ export type WorshipEntry = {
   song: { id: string; title: string; originalKey: string; chordpro_content: string }
   toKey: string | null
   arrangement?: SelectedArrangement
+  snapshot?: ArrangementSong
 }
 export type ConnectedWorshipDraft = { context: ReturnType<typeof parseWorshipContext>; entries: WorshipEntry[] }
 export type WorshipExchange = {
@@ -61,7 +61,8 @@ export function buildConnectedWorshipPlan(draft: ConnectedWorshipDraft): ReturnT
   return { schemaVersion: '0.1', serviceId: context.serviceId, setlistId: context.setlistId, name: context.name,
     songs: draft.entries.map(entry => entry.arrangement
       ? arrangementSongInKey(parseSelectedArrangement(entry.arrangement).snapshot, entry.toKey)
-      : buildWorshipPlanFromSetlist({ context, songs: [entry.song], items: [{ songId: entry.song.id, sourceSong: entry.song, toKey: entry.toKey }] }).songs[0]),
+      : entry.snapshot ? arrangementSongInKey(entry.snapshot, entry.toKey)
+        : buildWorshipPlanFromSetlist({ context, songs: [entry.song], items: [{ songId: entry.song.id, sourceSong: entry.song, toKey: entry.toKey }] }).songs[0]),
   }
 }
 
@@ -87,8 +88,12 @@ export function createWorshipExchangeRepository(options: Options) {
       ids.add(entry.id)
       if (entry.arrangement) {
         const selected = parseSelectedArrangement(entry.arrangement)
-        if (!scope.annexId || selected.churchId !== scope.churchId || selected.annexId !== scope.annexId || selected.snapshot.songId !== entry.song.id) throw error('Arrangement belongs to another scope')
+        if (entry.snapshot || !scope.annexId || selected.churchId !== scope.churchId || selected.annexId !== scope.annexId || selected.snapshot.songId !== entry.song.id) throw error('Arrangement belongs to another scope')
         arrangementSongInKey(selected.snapshot, entry.toKey)
+      } else if (entry.snapshot) {
+        const snapshot = parseArrangementSong(entry.snapshot)
+        if (snapshot.songId !== entry.song.id) throw error('Invalid Worship snapshot')
+        arrangementSongInKey(snapshot, entry.toKey)
       } else toSong(entry.song, undefined, entry.toKey)
     }
   }
@@ -163,18 +168,58 @@ export function createWorshipExchangeRepository(options: Options) {
     const before = await read()
     if (before.pending) throw error('Resolve the pending Worship operation before refreshing', 409)
     const exchange = await exchangeRequest('GET')
+    const restoredDraft = !before.draft && exchange.plan ? await restorePlan(exchange) : null
     return change(state => {
       if (state.pending) throw error('A Worship operation was queued while refreshing', 409)
       if (state.exchange && (exchange.revision < state.exchange.revision || exchange.serviceRevision < state.exchange.serviceRevision)) return state
       if (state.draft) return { ...state, exchange }
-      if (exchange.plan) {
-        const restored = draftFromWorshipPlan(exchange.plan, exchange.context)
-        const draft = { context: { ...exchange.context, name: restored.name }, entries: restored.entries.map((entry: { sourceSong: WorshipEntry['song']; toKey: string | null }) => ({ id: options.uuid(), song: entry.sourceSong, toKey: entry.toKey })) }
-        validateDraft(draft)
-        return { ...state, exchange, draft, generation: 1, savedGeneration: 1 }
+      if (restoredDraft) {
+        return { ...state, exchange, draft: restoredDraft, generation: 1, savedGeneration: 1 }
       }
       return { ...state, exchange, draft: { context: exchange.context, entries: [] } }
     })
+  }
+  async function restorePlan(exchange: WorshipExchange): Promise<ConnectedWorshipDraft> {
+    const plan = exchange.plan as ReturnType<typeof buildWorshipPlanFromSetlist>
+    if (plan?.schemaVersion !== '0.1' || plan.serviceId !== scope.serviceId || plan.setlistId !== exchange.context.setlistId || typeof plan.name !== 'string' || !plan.name.trim() || !Array.isArray(plan.songs) || !plan.songs.length || plan.songs.length > 500) throw error('Invalid Worship plan')
+    const entries: WorshipEntry[] = plan.songs.map(value => {
+      const snapshot = parseArrangementSong(value)
+      return { id: options.uuid(), song: { id: snapshot.songId, title: snapshot.title, originalKey: snapshot.key, chordpro_content: '' }, toKey: snapshot.key, snapshot }
+    })
+    if (scope.annexId) {
+      const controller = new AbortController()
+      controllers.add(controller)
+      try {
+        const response = await options.request('/api/data/rpc/get_worship_arrangement_occurrences', {
+          method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', 'X-LVM-Account': scope.userId },
+          body: JSON.stringify({ p_church_id: scope.churchId, p_service_id: scope.serviceId, p_plan_revision: exchange.revision }),
+        })
+        const rows = await response.json()
+        active()
+        if (!response.ok) throw error(`Worship provenance API ${response.status}`, response.status)
+        if (!Array.isArray(rows) || rows.length > entries.length) throw error('Invalid Worship provenance')
+        const catalog = createArrangementCatalog({ scope: { userId: scope.userId, churchId: scope.churchId, annexId: scope.annexId }, request: options.request, isActive: () => !disposed && options.isActive() })
+        const seen = new Set<number>()
+        const versions = new Map<string, Awaited<ReturnType<typeof catalog.versions>>>()
+        for (const row of rows) {
+          if (!row || !Number.isSafeInteger(row.ordinal) || row.ordinal < 1 || row.ordinal > entries.length || seen.has(row.ordinal) || !uuidPattern.test(row.arrangementId) || !Number.isSafeInteger(row.revision) || row.revision < 1) throw error('Invalid Worship provenance')
+          seen.add(row.ordinal)
+          if (!versions.has(row.arrangementId)) versions.set(row.arrangementId, await catalog.versions(row.arrangementId))
+          const version = versions.get(row.arrangementId)!.find(value => value.revision === row.revision)
+          if (!version) throw error('Worship arrangement version is unavailable')
+          const selected = selectArrangementVersion(version, catalog.scope)
+          const entry = entries[row.ordinal - 1]
+          if (!sameDocument(arrangementSongInKey(selected.snapshot, entry.toKey), entry.snapshot)) throw error('Worship provenance does not match the musical snapshot')
+          delete entry.snapshot
+          entry.arrangement = selected
+          entry.song.originalKey = selected.snapshot.key
+        }
+      } finally { controllers.delete(controller) }
+    }
+    const draft = { context: { ...exchange.context, name: plan.name }, entries }
+    validateDraft(draft)
+    return draft
   }
   async function edit(update: (draft: ConnectedWorshipDraft) => ConnectedWorshipDraft) {
     return change(state => {
