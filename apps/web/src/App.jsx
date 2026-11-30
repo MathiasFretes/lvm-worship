@@ -4,6 +4,7 @@ import lazyRoute from './utils/app/lazyRoute'
 import HomeDashboard from './pages/WorshipDashboardPage'
 import Songs from './pages/SongsPage'
 import SongView from './pages/SongViewPage'
+const OfflineService = lazyRoute(() => import('./pages/OfflineServicePage'))
 const Setlist = lazyRoute(() => import('./pages/SetlistWorkspacePage'))
 const ReadingsPage = lazyRoute(() => import('./pages/ReadingsPage'))
 import Bundle from './pages/BundlePage'
@@ -56,6 +57,7 @@ export default function App(){
             <Route path="/download" element={<DownloadPage />} />
             <Route path="/song/:id" element={<SongView />} />
             <Route path="/songs/:id" element={<SongView />} />
+            <Route path="/offline-service" element={<OfflineService />} />
             <Route path="/setlists" element={<Setlist />} />
             <Route path="/setlists/:id" element={<Setlist />} />
             <Route path="/setlist" element={<Setlist />} />

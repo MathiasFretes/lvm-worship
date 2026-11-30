@@ -104,7 +104,7 @@ self.addEventListener('fetch', (event) => {
           const exact = await caches.match(request);
           if (exact) return exact;
           const path = new URL(request.url).pathname;
-          if (/^\/(worship|setlists|setlist)(\/|$)/.test(path)) return caches.match('/app');
+          if (/^\/(worship|setlists|setlist|offline-service)(\/|$)/.test(path)) return caches.match('/app');
           return Response.error();
         })
     );

@@ -1,0 +1,28 @@
+.lvm-package-item {
+  margin-block: var(--lvm-space-6, 24px);
+  padding-block: var(--lvm-space-4, 16px);
+  border-top: 1px solid var(--lvm-separator);
+}
+.lvm-package-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lvm-package-song-line {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  font-family: monospace;
+  white-space: pre;
+  margin-block: 0.5em;
+}
+.lvm-package-song-line > span {
+  display: inline-flex;
+  flex-direction: column;
+}
+.lvm-package-song-line strong {
+  color: var(--lvm-text);
+}
+.lvm-package-item h2 {
+  overflow-wrap: anywhere;
+}
