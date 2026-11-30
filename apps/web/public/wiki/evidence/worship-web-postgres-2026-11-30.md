@@ -1,5 +1,7 @@
 # Gate real del editor Web por anexo
 
+Actualización posterior: [importación y reapertura del repertorio en Presenter](versioned-repertoire-presenter-2026-11-30.md), aprobada con los límites documentados del binario local.
+
 Resultado aprobado en `9a6f55c7-0743-467c-ae08-9526dedb3875`: Worship `01404fdb95d42c6775ddd45471fd03ee367d8a3d`, Service/runner `634d3a8b989d96f7aeb1a2f384b1d2b758884ed3`.
 
 La aplicación Web completa se probó con HTTPS, cookie Secure/HttpOnly, API y PostgreSQL 17 desechables. Desde sus controles se eligió una versión histórica mientras existía otra posterior, se duplicó, se cambió su tono y se agregó una canción común. Se conservaron letras con corchetes literales y emoji.
