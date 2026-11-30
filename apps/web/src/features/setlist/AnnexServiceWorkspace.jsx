@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createWorshipExchangeRepository, buildConnectedWorshipPlan } from '@lavozmisionera/core/setlists/worshipExchange'
 import { createArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementVersions'
-import { arrangementVersionEntry, filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
+import { arrangementCatalogGenres, arrangementVersionEntry, filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
 import { Button, Card, Field, Input, Toolbar } from '../../components/ui/layout-kit'
 import PageContainer from '../../components/layout/PageContainer'
 import KeySelector from '../../components/KeySelector'
@@ -48,6 +48,8 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
   const [browsing, setBrowsing] = useState(false)
   const [catalogError, setCatalogError] = useState('')
   const [arrangementQuery, setArrangementQuery] = useState('')
+  const [preparationFilter, setPreparationFilter] = useState('')
+  const [genreFilter, setGenreFilter] = useState('')
   const catalogGeneration = useRef(0)
   const sending = useRef(null)
   const adding = useRef(false)
@@ -73,6 +75,7 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
   useEffect(() => {
     const repo = createWorshipExchangeRepository({ scope, storage, request, runExclusive, uuid: () => crypto.randomUUID(), isActive: () => actor.current === userId })
     repository.current = repo
+    setPreparationFilter(''); setGenreFilter(''); setArrangementQuery('')
     setLoading(true); setState(null); setError('')
     void (async () => {
       try {
@@ -190,7 +193,7 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
   const canEdit = !!state?.exchange?.canPrepare && !recovering
   const entries = state?.draft?.entries || []
   const songs = catalog.songs.filter(song => `${song.title} ${(song.authors || []).join(' ')}`.toLowerCase().includes(query.toLowerCase())).slice(0, 50)
-  const rows = versions || (arrangements && filterArrangementCatalog(arrangements, arrangementQuery)) || []
+  const rows = versions || (arrangements && filterArrangementCatalog(arrangements, arrangementQuery, preparationFilter, genreFilter)) || []
   return <PageContainer className="lvm-annex-workspace">
     <h1>{state?.draft?.context.title || t('connectedArrangements.title')}</h1>
     <p>{t('connectedArrangements.scope')}</p>
@@ -238,6 +241,14 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
       <div><Card as="section"><h2>{t('connectedArrangements.arrangements')}</h2>
         <Button disabled={browsing || !canEdit} onClick={() => void browse()}>{t('connectedArrangements.load')}</Button>
         <Input label={t('connectedArrangements.search')} type="search" value={arrangementQuery} onChange={event => setArrangementQuery(event.target.value)} />
+        {!versions && <>
+          <fieldset><legend>{t('connectedArrangements.preparationFilter')}</legend><Toolbar>
+            {['', 'new', 'rehearsed', 'assembled'].map(value => <label key={value}><input type="radio" name="arrangement-preparation" checked={preparationFilter === value} onChange={() => setPreparationFilter(value)} /> {t(`connectedArrangements.preparation.${value || 'all'}`)}</label>)}
+          </Toolbar></fieldset>
+          <fieldset><legend>{t('connectedArrangements.genreFilter')}</legend><Toolbar>
+            {['', ...arrangementCatalogGenres(arrangements || [])].map(value => <label key={value}><input type="radio" name="arrangement-genre" checked={genreFilter === value} onChange={() => setGenreFilter(value)} /> {value || t('connectedArrangements.preparation.all')}</label>)}
+          </Toolbar></fieldset>
+        </>}
         {browsing && <p role="status">{t('common:loading')}</p>}
         {catalogError && <p role="alert">{t(catalogError)}</p>}
         {versions && <Button onClick={() => { catalogGeneration.current++; setVersions(null); setChosen(null); setBrowsing(false) }}>{t('connectedArrangements.back')}</Button>}

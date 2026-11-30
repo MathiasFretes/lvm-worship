@@ -1,5 +1,13 @@
 {
   "connectedArrangements": {
+    "preparationFilter": "Estado de preparación",
+    "genreFilter": "Género",
+    "preparation": {
+      "all": "Todos",
+      "new": "Nueva",
+      "rehearsed": "Ensayada",
+      "assembled": "Ensamblada"
+    },
     "recover": "Recuperar borrador anterior",
     "recoveryHint": "Elegí un borrador de esta cuenta, iglesia y culto. El original no cambia. Se copian su contenido musical y notas por canción; se conserva el contexto del culto actual. Las notas quedan solo en este navegador y no se envían a Service.",
     "recoveryEmpty": "No se encontraron borradores anteriores de este culto en este navegador.",

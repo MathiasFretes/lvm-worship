@@ -33,6 +33,20 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 const click = key => fireEvent.click(screen.getByRole('button', { name: key }))
+it('filters arrangement discovery by preparation and genre without changing the current repertoire', async () => {
+  render(<AnnexServiceWorkspace {...props} />)
+  await screen.findByText('Culto de prueba')
+  click('connectedArrangements.load')
+  await screen.findByRole('button', { name: 'Acústico · Versión original' })
+  fireEvent.click(screen.getByRole('radio', { name: 'connectedArrangements.preparation.rehearsed' }))
+  expect(screen.queryByRole('button', { name: 'Acústico · Versión original' })).not.toBeInTheDocument()
+  expect(screen.getByText('connectedArrangements.noResults')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'connectedArrangements.preparation.new' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Adoración' }))
+  expect(screen.getByRole('button', { name: 'Acústico · Versión original' })).toBeInTheDocument()
+  expect(screen.queryAllByRole('combobox')).toHaveLength(0)
+  expect(writes).toHaveLength(0)
+})
 // Keep all interactions on real controls while the shared journal remains unmocked.
 it('selects a version, duplicates it, transposes independently and submits a mixed ordered repertoire', async () => {
   render(<AnnexServiceWorkspace {...props} />)

@@ -15,6 +15,9 @@
       "empty": "No previous draft was found for this service."
     },
     "arrangements": {
+      "preparationFilter": "Preparation status",
+      "genreFilter": "Genre",
+      "all": "All",
       "title": "Arrangements for this annex",
       "hint": "Choose an exact version. Your selection stays available offline; browsing other versions requires a connection.",
       "search": "Search song, arrangement or genre",

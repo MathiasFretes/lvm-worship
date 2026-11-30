@@ -1,5 +1,13 @@
 {
   "connectedArrangements": {
+    "preparationFilter": "Preparation status",
+    "genreFilter": "Genre",
+    "preparation": {
+      "all": "All",
+      "new": "New",
+      "rehearsed": "Rehearsed",
+      "assembled": "Assembled"
+    },
     "recover": "Recover previous draft",
     "recoveryHint": "Choose a draft from this account, church and service. The original stays unchanged. Only its musical content and occurrence notes are copied; the current service context is retained. Notes stay in this browser and are not sent to Service.",
     "recoveryEmpty": "No previous drafts for this service were found on this browser.",

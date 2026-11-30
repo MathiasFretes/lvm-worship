@@ -1,11 +1,32 @@
 import { describe, expect, it, vi } from 'vitest'
 import { arrangementScope, arrangementSelectionCommand, arrangementSongInKey, createArrangementCatalog, parseArrangementSong, parseArrangementVersion, parseSelectedArrangement, selectArrangementVersion, transposeArrangementChord } from '@lavozmisionera/core/setlists/arrangementVersions'
-import { arrangementVersionEntry, filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
+import { arrangementCatalogGenres, arrangementVersionEntry, filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
 
 const scope = { userId: 'musician-a', churchId: '00000000-0000-4000-9400-000000000010', annexId: '00000000-0000-4000-9400-000000000011' }
 const id = '00000000-0000-4000-9400-000000000030', songId = '00000000-0000-4000-9400-000000000020'
 const record = { id, sourceSongId: songId, revision: 1, document: { name: 'Acústico', genre: 'Adoración', preparation: 'new', links: [{ label: 'Original', url: 'https://example.invalid/original' }], song: { songId, title: 'Original QA', key: 'G', arrangement: [2, 2, 1], sections: [1, 2, 3].map(n => ({ kind: 'verse', label: `Estrofa ${n}`, lines: [{ text: '😀 [texto literal] Cantamos', chords: [{ symbol: 'G/B', index: 3 }, { symbol: 'D/F#', index: 19 }] }] })) } } }
 const jsonResponse = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+
+it('combines arrangement search, exact genre and preparation without changing snapshots', () => {
+  const row = parseArrangementVersion(record, scope)
+  const other = structuredClone(row)
+  other.id = '00000000-0000-4000-9400-000000000031'
+  other.document.preparation = 'rehearsed'
+  other.document.genre = 'Alabanza'
+  const before = JSON.stringify([row, other])
+  expect(filterArrangementCatalog([row, other], 'original acustico', 'new', ' adoracion ')).toEqual([row])
+  expect(filterArrangementCatalog([row, other], '', 'rehearsed', 'Alabanza')).toEqual([other])
+  expect(filterArrangementCatalog([row, other], '', 'new', 'Alabanza')).toEqual([])
+  expect(filterArrangementCatalog([row, other], '', '', 'ador')).toEqual([])
+  expect(filterArrangementCatalog([row, other], '')).toEqual([row, other])
+  expect(JSON.stringify([row, other])).toBe(before)
+})
+
+it('offers sorted, non-empty genres without accent/case duplicates', () => {
+  const row = parseArrangementVersion(record, scope)
+  const rows = [' Adoración ', 'ADORACION', '', 'Alabanza'].map(genre => ({ ...row, document: { ...row.document, genre } }))
+  expect(arrangementCatalogGenres(rows)).toEqual(['Adoración', 'Alabanza'])
+})
 describe('exact arrangement version selection', () => {
   it('copies the chosen immutable version instead of following a mutable catalog row', () => {
     const row = structuredClone(record), selected = selectArrangementVersion(row, scope)

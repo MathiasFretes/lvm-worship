@@ -15,6 +15,9 @@
       "empty": "No se encontró un borrador anterior para este culto."
     },
     "arrangements": {
+      "preparationFilter": "Estado de preparación",
+      "genreFilter": "Género",
+      "all": "Todos",
       "title": "Arreglos de este anexo",
       "hint": "Elegí una versión exacta. Tu selección se conserva sin conexión; consultar otras versiones requiere conexión.",
       "search": "Buscar canción, arreglo o género",

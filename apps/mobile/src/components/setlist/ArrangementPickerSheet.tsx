@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
+import { arrangementCatalogGenres, filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
 import type { ArrangementVersion } from '@lavozmisionera/core/setlists/arrangementVersions'
 import type { WorshipScope } from '@lavozmisionera/core/setlists/worshipExchange'
 import { openServiceArrangementCatalog } from '../../lib/connectedWorship'
@@ -43,6 +43,8 @@ function ArrangementPickerContent({ scope, onAdd, onClose }: Props) {
   const [versions, setVersions] = useState<ArrangementVersion[] | null>(null)
   const [selected, setSelected] = useState<ArrangementVersion | null>(null)
   const [query, setQuery] = useState('')
+  const [preparation, setPreparation] = useState('')
+  const [genre, setGenre] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState('')
@@ -64,6 +66,7 @@ function ArrangementPickerContent({ scope, onAdd, onClose }: Props) {
   }
   useEffect(() => {
     alive.current = true
+    setPreparation(''); setGenre(''); setQuery('')
     const request = ++generation.current
     setLoading(true)
     setFailure('')
@@ -145,7 +148,18 @@ function ArrangementPickerContent({ scope, onAdd, onClose }: Props) {
   }
   const ink = { color: theme.colors.ink }
   const secondary = { color: theme.colors.sec }
-  const visible = filterArrangementCatalog(rows, query)
+  const visible = filterArrangementCatalog(rows, query, preparation, genre)
+  function filterOptions(label: string, values: string[], selected: string, choose: (value: string) => void, labels: (value: string) => string) {
+    return <View style={{ gap: theme.spacing.sm }}>
+      <Text accessibilityRole="header" style={secondary}>{label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {values.map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: selected === value }}
+          onPress={() => choose(value)} style={{ padding: theme.spacing.md, borderRadius: theme.radii.md, backgroundColor: selected === value ? theme.colors.accent : theme.colors.surfaceAlt }}>
+          <Text style={{ color: selected === value ? theme.colors.onAccent : theme.colors.ink }}>{labels(value)}</Text>
+        </Pressable>)}
+      </View>
+    </View>
+  }
   return (
     <View
       style={{
@@ -204,6 +218,7 @@ function ArrangementPickerContent({ scope, onAdd, onClose }: Props) {
               />
             )}
             {versions === null && (
+              <>
               <TextInput
                 accessibilityLabel={t('service.arrangements.search')}
                 placeholder={t('service.arrangements.search')}
@@ -218,6 +233,11 @@ function ArrangementPickerContent({ scope, onAdd, onClose }: Props) {
                   borderRadius: theme.radii.md
                 }}
               />
+              {filterOptions(t('service.arrangements.preparationFilter'), ['', 'new', 'rehearsed', 'assembled'], preparation, setPreparation,
+                value => t(value ? `service.arrangements.${value}` : 'service.arrangements.all'))}
+              {filterOptions(t('service.arrangements.genreFilter'), ['', ...arrangementCatalogGenres(rows)], genre, setGenre,
+                value => value || t('service.arrangements.all'))}
+              </>
             )}
           </View>
         }
@@ -230,7 +250,7 @@ function ArrangementPickerContent({ scope, onAdd, onClose }: Props) {
           ) : !failure ? (
             <Text style={secondary}>
               {t(
-                query && versions === null
+                (query || preparation || genre) && versions === null
                   ? 'service.arrangements.noResults'
                   : 'service.arrangements.empty'
               )}
