@@ -4,6 +4,12 @@ import { getCurrentUserSnapshot } from './currentUser'
 import { deviceApiRequest, usesVpsBackend } from './supabase'
 import { uuidv4 } from './uuid'
 import { createArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementVersions'
+import { createNativeDraftRecovery } from '@lavozmisionera/core/setlists/nativeDraftRecovery'
+
+export function openNativeDraftRecovery(scope: WorshipScope, isActive: () => boolean) {
+  return createNativeDraftRecovery({ scope, storage: AsyncStorage, uuid: uuidv4,
+    isActive: () => isActive() && getCurrentUserSnapshot().user?.id === scope.userId })
+}
 
 /** The connected editor must dispose this repository when changing scope. */
 export function openConnectedWorship(scope: WorshipScope) {

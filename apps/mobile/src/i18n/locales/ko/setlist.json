@@ -1,6 +1,19 @@
 {
   "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
   "service": {
+    "recovery": {
+      "title": "Recover previous draft",
+      "description": "Choose a previous draft from this account and service. Nothing is sent automatically.",
+      "manual": "Manual draft",
+      "connected": "Previous connected draft",
+      "warning": "This replaces the current local repertoire. Export it first if needed. The original remains unchanged. Notes stay private on this device.",
+      "confirm": "Copy into current repertoire",
+      "close": "Close",
+      "pending": "The previous draft has a pending send. Resolve it before recovering.",
+      "changed": "The draft or account changed. Close this screen and try again.",
+      "invalid": "This draft is invalid or belongs to another service, repertoire or annex.",
+      "empty": "No previous draft was found for this service."
+    },
     "arrangements": {
       "title": "Arrangements for this annex",
       "hint": "Choose an exact version. Your selection stays available offline; browsing other versions requires a connection.",

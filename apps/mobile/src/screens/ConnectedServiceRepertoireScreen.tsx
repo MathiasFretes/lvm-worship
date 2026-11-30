@@ -5,7 +5,7 @@ import * as Network from 'expo-network'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { useTranslation } from 'react-i18next'
-import type { ConnectedWorshipDraft, ConnectedWorshipState, WorshipScope } from '@lavozmisionera/core/setlists/worshipExchange'
+import type { ConnectedWorshipDraft, ConnectedWorshipState, WorshipEntry, WorshipScope } from '@lavozmisionera/core/setlists/worshipExchange'
 import { arrangementVersionEntry } from '@lavozmisionera/core/setlists/arrangementPicker'
 import type { ArrangementVersion } from '@lavozmisionera/core/setlists/arrangementVersions'
 import Button from '../components/Button'
@@ -14,6 +14,7 @@ import Screen from '../components/Screen'
 import AddSongsModal from '../components/setlist/AddSongsModal'
 import KeyPickerSheet from '../components/setlist/KeyPickerSheet'
 import ArrangementPickerSheet from '../components/setlist/ArrangementPickerSheet'
+import NativeDraftRecoverySheet from '../components/setlist/NativeDraftRecoverySheet'
 import { openConnectedWorship } from '../lib/connectedWorship'
 import { useSongList, type Song } from '../lib/useSongList'
 import { exportServiceDraft } from '../lib/worshipServiceDraft'
@@ -29,6 +30,8 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
   const catalog = useSongList()
   const repository = useRef<Repository | null>(null)
   const sending = useRef<Repository | null>(null)
+  const recoveryTarget = useRef<{ repo: Repository; generation: number } | null>(null)
+  const [recovering, setRecovering] = useState(false)
   const [state, setState] = useState<ConnectedWorshipState | null>(null)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
@@ -41,7 +44,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
   }, [])
 
   const send = useCallback(async (repo: Repository, queue = false) => {
-    if (sending.current === repo || repository.current !== repo) return
+    if (sending.current === repo || repository.current !== repo || recoveryTarget.current) return
     sending.current = repo
     setSyncing(true); setFailure('')
     try {
@@ -66,6 +69,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
     try { repo = openConnectedWorship(scope) }
     catch { setFailure('service.connected.invalidLink'); setLoading(false); return }
     repository.current = repo
+    recoveryTarget.current = null; setRecovering(false)
     setState(null); setLoading(true); setSyncing(false); setFailure('')
     void (async () => {
       try {
@@ -92,7 +96,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
 
   async function edit(change: (draft: ConnectedWorshipDraft) => ConnectedWorshipDraft) {
     const repo = repository.current
-    if (!repo) return
+    if (!repo || recoveryTarget.current) return
     try { adopt(repo, await repo.edit(change)) }
     catch { if (repository.current === repo) setFailure('service.storageError') }
   }
@@ -117,7 +121,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
   }
   async function addVersion(version: ArrangementVersion, occurrenceId: string) {
     const repo = repository.current
-    if (!repo || !scope.annexId) throw new Error('Service scope is unavailable')
+    if (!repo || !scope.annexId || recoveryTarget.current) throw new Error('Service scope is unavailable')
     const entry = arrangementVersionEntry(version, { userId: scope.userId, churchId: scope.churchId, annexId: scope.annexId }, occurrenceId)
     const next = await repo.edit(draft => draft.entries.some(item => item.id === occurrenceId) ? draft : { ...draft, entries: [...draft.entries, entry] })
     if (repository.current !== repo) throw new Error('Service scope changed')
@@ -145,7 +149,16 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
     } catch { if (repository.current === repo) setFailure('service.exportError') }
   }
   const draft = state?.draft
-  const canEdit = !!state?.exchange?.canPrepare
+  async function recover(entries: WorshipEntry[]) {
+    const target = recoveryTarget.current
+    if (!target || repository.current !== target.repo) throw new Error('service.recovery.changed')
+    try { adopt(target.repo, await target.repo.replaceEntries(entries, target.generation)) }
+    catch (error) {
+      if ((error as { status?: number }).status === 409) throw new Error('service.recovery.changed')
+      throw error
+    }
+  }
+  const canEdit = !!state?.exchange?.canPrepare && !recovering
   const keyEntry = draft?.entries.find(entry => entry.id === keyId)
   const status = state?.conflict ? 'service.connected.conflict' : state?.pending ? 'service.connected.pending'
     : state && state.generation > state.savedGeneration ? 'service.connected.local' : state?.savedGeneration ? 'service.connected.sent' : ''
@@ -160,6 +173,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
           <Text style={{ ...theme.typography.rowTitle, color: theme.colors.ink }}>{index + 1}. {entry.song.title}</Text>
           <Text style={{ color: theme.colors.sec }}>{entry.toKey || entry.song.originalKey}</Text>
           {entry.arrangement && <Text selectable style={{ color: theme.colors.sec }}>{t('service.arrangements.version', { name: entry.arrangement.name, revision: entry.arrangement.revision })}</Text>}
+          {!!entry.notes && <Text selectable style={{ color: theme.colors.sec }}>{entry.notes}</Text>}
           {canEdit && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             {index > 0 && <HeaderIconButton icon="chevron.up" label={t('service.up', { title: entry.song.title })} onPress={() => move(entry.id, -1)} />}
             {index < draft.entries.length - 1 && <HeaderIconButton icon="chevron.down" label={t('service.down', { title: entry.song.title })} onPress={() => move(entry.id, 1)} />}
@@ -174,7 +188,11 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
       {failure ? <Text accessibilityRole="alert" style={{ color: theme.colors.ink }}>{t(failure)}</Text> : null}
       {catalog.error && adding ? <Text accessibilityRole="alert" style={{ color: theme.colors.ink }}>{t(catalog.error)}</Text> : null}
       {syncing && <ActivityIndicator color={theme.colors.accent} />}
-      <Button title={t('service.connected.refresh')} variant="secondary" disabled={syncing || !!state?.pending} onPress={() => void refresh()} />
+      <Button title={t('service.connected.refresh')} variant="secondary" disabled={recovering || syncing || !!state?.pending} onPress={() => void refresh()} />
+      {scope.annexId && draft && <Button title={t('service.recovery.title')} variant="secondary" disabled={!canEdit || syncing || !!state?.pending || !!state?.conflict} onPress={() => {
+        const repo = repository.current
+        if (repo && state) { recoveryTarget.current = { repo, generation: state.generation }; setRecovering(true) }
+      }} />}
       {!!state?.pending && <Button title={t('service.connected.cancelSend')} variant="secondary" disabled={syncing} onPress={() => void cancel()} />}
       {!!draft?.entries.length && <Button title={t('service.export')} variant="secondary" onPress={() => void share()} />}
     </ScrollView>
@@ -185,6 +203,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
     </View>}
     <AddSongsModal visible={adding} onClose={() => setAdding(false)} songs={catalog.songs} addedSongIds={new Set(draft?.entries.filter(entry => !entry.arrangement).map(entry => entry.song.id))} onToggle={toggleSong} />
     <ArrangementPickerSheet visible={arrangements} scope={scope} onClose={() => setArrangements(false)} onAdd={addVersion} />
+    {recovering && draft && <NativeDraftRecoverySheet scope={scope} context={draft.context} onRecover={recover} onClose={() => { recoveryTarget.current = null; setRecovering(false) }} />}
     <KeyPickerSheet visible={!!keyEntry} onClose={() => setKeyId(null)} songTitle={keyEntry?.song.title || null} currentKey={keyEntry?.toKey || keyEntry?.song.originalKey || null} nativeKey={keyEntry?.song.originalKey || null} hasOverride={!!keyEntry?.toKey} onPick={toKey => { const id = keyId; setKeyId(null); if (id) void edit(value => ({ ...value, entries: value.entries.map(entry => entry.id === id ? { ...entry, toKey } : entry) })) }} />
   </Screen>
 }

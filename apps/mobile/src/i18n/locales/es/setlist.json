@@ -1,6 +1,19 @@
 {
   "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
   "service": {
+    "recovery": {
+      "title": "Recuperar borrador anterior",
+      "description": "Elegí un borrador anterior de esta cuenta y culto. No se envía nada automáticamente.",
+      "manual": "Borrador manual",
+      "connected": "Borrador conectado anterior",
+      "warning": "Esto reemplaza el repertorio local actual. Exportalo primero si necesitás conservarlo. El original queda intacto. Las notas siguen siendo privadas en este dispositivo.",
+      "confirm": "Copiar al repertorio actual",
+      "close": "Cerrar",
+      "pending": "El borrador anterior tiene un envío pendiente. Resolvelo antes de recuperarlo.",
+      "changed": "Cambió el borrador o la cuenta. Cerrá esta pantalla y volvé a intentarlo.",
+      "invalid": "Este borrador no es válido o pertenece a otro culto, repertorio o anexo.",
+      "empty": "No se encontró un borrador anterior para este culto."
+    },
     "arrangements": {
       "title": "Arreglos de este anexo",
       "hint": "Elegí una versión exacta. Tu selección se conserva sin conexión; consultar otras versiones requiere conexión.",
