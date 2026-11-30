@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { buildWorshipPlanFromSetlist, parseWorshipContext, toSong } from '@lavozmisionera/core/setlists/worshipPlan.js'
+import { parseWorshipContext, toSong } from '@lavozmisionera/core/setlists/worshipPlan.js'
+import { buildConnectedWorshipPlan, type WorshipEntry } from '@lavozmisionera/core/setlists/worshipExchange'
 import { uuidv4 } from './uuid'
 
 type Song = { id: string; title: string; originalKey: string; chordpro_content: string }
-type Entry = { id: string; song: Song; toKey: string | null }
+type Entry = WorshipEntry
 export type ServiceDraft = { context: ReturnType<typeof parseWorshipContext>; entries: Entry[] }
 
 const key = (userId: string) => `lvm.worship.service-draft.v1.${userId}`
@@ -61,9 +62,5 @@ export function editServiceDraftEntries(userId: string, entryId: string, action:
 }
 
 export function exportServiceDraft(draft: ServiceDraft) {
-  return buildWorshipPlanFromSetlist({
-    context: draft.context,
-    songs: draft.entries.map(({ song }) => song),
-    items: draft.entries.map(({ song, toKey }) => ({ songId: song.id, sourceSong: song, toKey })),
-  })
+  return buildConnectedWorshipPlan(draft)
 }

@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { createWorshipExchangeRepository, type ConnectedWorshipDraft } from '@lavozmisionera/core/setlists/worshipExchange'
+import { buildConnectedWorshipPlan, createWorshipExchangeRepository, type ConnectedWorshipDraft } from '@lavozmisionera/core/setlists/worshipExchange'
+import type { SelectedArrangement } from '@lavozmisionera/core/setlists/arrangementVersions'
 
 const churchId = '00000000-0000-4000-8000-000000000011'
 const branchId = '00000000-0000-4000-8000-000000000012'
@@ -11,6 +12,14 @@ const exchange = { context, revision: 0, serviceRevision: 1, canPrepare: true, p
 const song = { id: 'alba', title: 'Alba', originalKey: 'D', chordpro_content: '{key:D}\n[D]Sale el sol 😀 [A]hoy' }
 const add = (draft: ConnectedWorshipDraft): ConnectedWorshipDraft => ({ ...draft, entries: [...draft.entries, { id: draft.entries.length ? otherId : entryId, song, toKey: draft.entries.length ? 'G' : 'E' }] })
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const annexId = '00000000-0000-4000-8000-000000000015'
+const selected: SelectedArrangement = { churchId, annexId, id: otherId, revision: 2, name: 'Acústico', snapshot: {
+  songId: 'versioned-source', title: 'Canción versionada', key: 'G', arrangement: [2],
+  sections: [{ kind: 'chorus', label: 'Coro', lines: [{ text: '😀 [literal] Cantamos', chords: [{ symbol: 'G/B', index: 3 }] }] }],
+} }
+const addVersion = (draft: ConnectedWorshipDraft): ConnectedWorshipDraft => ({ ...draft, entries: [...draft.entries, {
+  id: otherId, song: { id: selected.snapshot.songId, title: selected.snapshot.title, originalKey: 'G', chordpro_content: '' }, arrangement: selected, toKey: 'A',
+}] })
 
 function setup() {
   const values = new Map<string, string>()
@@ -32,7 +41,7 @@ function setup() {
     return response(exchange)
   })
   const options = { scope, storage, request: (path: string, init: RequestInit) => request(path, init), uuid: () => `00000000-0000-4000-8000-${String(sequence++).padStart(12, '0')}`, isActive: () => active }
-  const open = (nextScope = scope) => createWorshipExchangeRepository({ ...options, scope: nextScope })
+  const open = (nextScope: typeof scope & { annexId?: string } = scope) => createWorshipExchangeRepository({ ...options, scope: nextScope })
   return { open, request, values, storage, disconnect: () => { offline = true }, reconnect: () => { offline = false }, switchAccount: () => { active = false }, failStorage: () => { writeError = true } }
 }
 
@@ -223,4 +232,81 @@ it('restores the server musical snapshot with repeated occurrences instead of st
   expect(restored.generation).toBe(restored.savedGeneration)
   const queued = await repo.queue()
   expect(queued.pending!.input.plan).toEqual(plan)
+})
+
+it('recovers mixed version selections in the same journal and replays their exact persisted UUID', async () => {
+  const app = setup(), nextScope = { ...scope, annexId }
+  const repo = app.open(nextScope)
+  await repo.refresh(); await repo.edit(add); await repo.edit(addVersion)
+  const queued = await repo.queue()
+  expect(queued.pending!.selections).toHaveLength(2)
+  expect(queued.pending!.input.plan.songs[1]).toMatchObject({ arrangement: [2], key: 'A', sections: [{ lines: [{ text: '😀 [literal] Cantamos', chords: [{ symbol: 'A/C#', index: 3 }] }] }] })
+  app.disconnect()
+  await expect(repo.flush()).rejects.toThrow('Offline')
+  repo.dispose(); app.reconnect()
+  const restored = app.open(nextScope)
+  expect((await restored.read()).pending).toEqual(queued.pending)
+  app.request.mockImplementationOnce(async (path, init) => {
+    expect(path).toBe('/api/data/rpc/save_worship_arrangements')
+    const body = JSON.parse(String(init?.body))
+    expect(body.p_operation_id).toBe(queued.pending!.id)
+    expect(body.p_selections.map((value: Record<string, unknown>) => Object.keys(value))).toEqual([['song'], ['arrangementId', 'revision', 'key']])
+    const plan = JSON.parse(JSON.stringify(queued.pending!.input.plan))
+    // PostgreSQL jsonb is free to return object keys in a different order.
+    plan.songs[1] = Object.fromEntries(Object.entries(plan.songs[1]).reverse())
+    return response({ ...exchange, revision: 1, plan })
+  })
+  const saved = await restored.flush()
+  expect(saved.pending).toBeNull()
+  expect(saved.draft!.entries[1].arrangement!.revision).toBe(2)
+  expect(buildConnectedWorshipPlan(saved.draft!)).toEqual(queued.pending!.input.plan)
+})
+
+it('rejects cross-annex versions and does not read an annex journal as a legacy or other-annex draft', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  await repo.refresh(); await repo.edit(addVersion)
+  await expect(repo.edit(draft => ({ ...draft, entries: draft.entries.map(entry => ({ ...entry, arrangement: { ...selected, annexId: otherId } })) }))).rejects.toThrow('scope')
+  expect((await app.open().read()).draft).toBeNull()
+  expect((await app.open({ ...scope, annexId: otherId }).read()).draft).toBeNull()
+  const legacy = app.open(); await legacy.refresh()
+  await expect(legacy.edit(addVersion)).rejects.toThrow('scope')
+})
+
+it('preserves newer version edits and a pending operation through bad acknowledgements and conflicts', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  await repo.refresh(); await repo.edit(addVersion)
+  const queued = await repo.queue()
+  app.request.mockResolvedValueOnce(response({ ...exchange, revision: 1, plan: { ...queued.pending!.input.plan, songs: [] } }))
+  await expect(repo.flush()).rejects.toThrow('arrangement acknowledgement')
+  expect((await repo.read()).pending).toEqual(queued.pending)
+  let finish!: (value: Response) => void
+  app.request.mockImplementationOnce(async () => new Promise<Response>(resolve => { finish = resolve }))
+  const sending = repo.flush()
+  await vi.waitFor(() => expect(finish).toBeDefined())
+  await repo.edit(draft => ({ ...draft, entries: draft.entries.map(entry => ({ ...entry, toKey: 'G' })) }))
+  finish(response({ ...exchange, revision: 1, plan: queued.pending!.input.plan }))
+  const saved = await sending
+  expect(saved.draft!.entries[0].toKey).toBe('G')
+  expect(saved.generation).toBeGreaterThan(saved.savedGeneration)
+  const next = await repo.queue()
+  expect(next.pending!.id).not.toBe(queued.pending!.id)
+  app.request.mockResolvedValueOnce(response({ message: 'Conflict' }, 409))
+  await expect(repo.flush()).rejects.toMatchObject({ status: 409 })
+  expect((await app.open({ ...scope, annexId }).read()).pending).toEqual(next.pending)
+})
+
+it('blocks tampered version operations and dispatch when persistence fails', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  await repo.refresh(); await repo.edit(addVersion); await repo.queue()
+  const key = [...app.values.keys()][0], value = JSON.parse(app.values.get(key)!)
+  value.pending.selections[0].version.revision = 0
+  app.values.set(key, JSON.stringify(value))
+  await expect(repo.flush()).rejects.toThrow()
+  expect(app.request).toHaveBeenCalledTimes(1)
+  const other = setup(), otherRepo = other.open({ ...scope, annexId })
+  await otherRepo.refresh(); await otherRepo.edit(addVersion)
+  other.failStorage()
+  await expect(otherRepo.queue()).rejects.toThrow('Storage full')
+  expect((await otherRepo.read()).pending).toBeNull()
+  expect(other.request).toHaveBeenCalledTimes(1)
 })
