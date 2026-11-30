@@ -1,5 +1,7 @@
 # Repertorio versionado probado en Presenter
 
+Actualización posterior: [recuperación de borradores Web anteriores](legacy-draft-recovery-2026-11-30.md), probada en un gate propio. No certifica la recuperación del formato nativo anterior.
+
 El ensayo Web/API/PostgreSQL real se repitió como `05e71144-21d4-4957-bd79-5af15ee93ba9`: Service/runner `7d0a567604e26158f6ad04ec744307b45ad94895`, Worship `6f17725020f331847990616a02d0d1f29faa7939`.
 
 El WorshipPlan descargado desde el botón se comparó con la propuesta real de PostgreSQL. Service incorporó las tres apariciones musicales y mantuvo el anuncio manual. Su Service 0.1 completo se importó después en Presenter Electron real, mediante su acción de importación, dentro de un perfil QA nuevo.
