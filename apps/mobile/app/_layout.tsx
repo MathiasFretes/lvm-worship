@@ -3,6 +3,7 @@ import { Alert, Platform, ScrollView, Text, View } from 'react-native'
 import * as Font from 'expo-font'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { useTranslation } from 'react-i18next'
+import { watchNativePackageAccounts } from '../src/lib/servicePackages'
 import { endSession, fetchActiveSessionForController } from '@lavozmisionera/core'
 import * as SplashScreen from 'expo-splash-screen'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -402,6 +403,9 @@ export default function RootLayout() {
     // Connectivity tracking for the offline banner. Starts here so there is one
     // poll for the whole app, and stops with this effect.
     const stopConnectivityWatch = startConnectivityWatch()
+    const stopPackageWatch = watchNativePackageAccounts(() =>
+      Alert.alert(tx('offline:packages.title'), tx('offline:packages.clearError')),
+    )
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       if ((event as string) === 'SESSION_UNAVAILABLE' && !next) return
@@ -423,6 +427,7 @@ export default function RootLayout() {
       sub.subscription.unsubscribe()
       stopAutoRefresh?.()
       stopConnectivityWatch()
+      stopPackageWatch()
       a11y.stop()
     }
   }, [])

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import type { BibleTranslation } from '@lavozmisionera/core'
 import Card from '../components/Card'
+import Button from '../components/Button'
 import Screen from '../components/Screen'
 import SymbolIcon from '../components/SymbolIcon'
 import GlassSurface from '../components/GlassSurface'
@@ -22,9 +23,9 @@ import {
   type DownloadProgress,
 } from '../lib/downloads'
 
-// Offline & downloads — reached from Settings. Manages downloaded Bible
-// translations only (per the design: songs/setlists have no download UI, and
-// TGC devotionals stream and aren't stored). Downloads/deletes are LOCAL to this
+// Offline & downloads — reached from Settings. Manages Bible translations and
+// links to the separate institutional service-package reader. TGC devotionals
+// stream and aren't stored. Translation downloads/deletes are LOCAL to this
 // device — Bibles are served from public R2 and never stored in Supabase, so
 // nothing here can touch song/setlist records or other user data.
 
@@ -143,6 +144,7 @@ export default function OfflineDownloadsScreen() {
         contentContainerStyle={{ paddingHorizontal: t.spacing.md, paddingTop: barH + t.spacing.md, paddingBottom: t.spacing.xxl }}
         showsVerticalScrollIndicator={false}
       >
+        <Button title={tx('packages.title')} variant="secondary" onPress={() => router.push('/offline-service')} />
         <Text
           style={{
             paddingHorizontal: t.spacing.xs,

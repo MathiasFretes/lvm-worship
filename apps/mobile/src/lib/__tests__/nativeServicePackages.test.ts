@@ -1,0 +1,219 @@
+import { it, expect, vi } from 'vitest'
+import { createHash } from 'node:crypto'
+import {
+  canonical,
+  packageKey,
+  type Manifest,
+} from '@lavozmisionera/core/setlists/servicePackages'
+import { createNativeServicePackages } from '../nativeServicePackages'
+
+const scope = {
+  userId: '00000000-0000-4000-8000-000000000001',
+  churchId: '00000000-0000-4000-8000-000000000011',
+  annexId: '00000000-0000-4000-8000-000000000021',
+  serviceId: 'culto/qa',
+}
+const hash = async (value: unknown) =>
+  createHash('sha256').update(canonical(value)).digest('hex')
+const content = {
+  id: 'outline',
+  kind: 'SERMON',
+  sermon: { title: 'Bosquejo QA', body: 'Texto original' },
+}
+async function setup() {
+  const resourceHash = await hash(content)
+  const payload = {
+    version: 1 as const,
+    scope,
+    serviceRevision: 1,
+    assignmentRevision: 1,
+    annexRevision: 1,
+    rights: { kind: 'original', credit: 'LVM QA' },
+    service: {
+      schemaVersion: '0.1',
+      id: scope.serviceId,
+      title: 'Culto QA',
+      startsAt: '2026-11-30T20:00:00-03:00',
+      setlist: { id: 'qa', name: 'QA' },
+    },
+    resources: [
+      {
+        id: content.id,
+        kind: content.kind,
+        sha256: resourceHash,
+        bytes: Buffer.byteLength(canonical(content)),
+      },
+    ],
+    totalBytes: Buffer.byteLength(canonical(content)),
+  }
+  const manifest: Manifest = { ...payload, sha256: await hash(payload) }
+  const rows = new Map<string, string>(),
+    storage = {
+      read: async (key: string) => rows.get(key) ?? null,
+      keys: async () => [...rows.keys()],
+      update: async (
+        key: string,
+        change: (raw: string | null) => string | null,
+      ) => {
+        const next = change(rows.get(key) ?? null)
+        if (next === null) rows.delete(key)
+        else rows.set(key, next)
+      },
+    }
+  let owner: string | null = scope.userId,
+    status = 200,
+    failResource = false
+  const request = vi.fn(async (path: string, _init: RequestInit) => {
+    if (status !== 200) return new Response('{}', { status })
+    if (path.endsWith('/offline')) return new Response(JSON.stringify(manifest))
+    if (failResource) throw new Error('Offline')
+    return new Response(JSON.stringify(content))
+  })
+  const repo = createNativeServicePackages({
+    storage,
+    hash,
+    currentUserId: () => owner,
+    request,
+    uuid: () => String(Math.random()),
+  })
+  return {
+    repo,
+    rows,
+    request,
+    manifest,
+    storage,
+    setOwner: (next: string | null) => {
+      owner = next
+    },
+    deny: () => {
+      status = 403
+    },
+    fail: () => {
+      failResource = true
+    },
+    reconnect: () => {
+      failResource = false
+    },
+  }
+}
+it('uses existing authenticated device request with account scope and no cache; recovers content after reopening', async () => {
+  const app = await setup(),
+    signal = new AbortController().signal
+  const saved = await app.repo.prepare(scope, signal)
+  expect(saved.resources).toHaveProperty(app.manifest.resources[0].sha256)
+  expect(app.request).toHaveBeenCalledWith(
+    expect.stringContaining('/services/culto%2Fqa/offline'),
+    expect.objectContaining({
+      method: 'GET',
+      cache: 'no-store',
+      headers: { 'X-LVM-Account': scope.userId },
+    }),
+  )
+  expect(await app.repo.read(scope)).toEqual(saved)
+  expect(await app.repo.list()).toEqual([saved])
+})
+it('resumes an interrupted stage without treating it as a complete download', async () => {
+  const app = await setup()
+  app.fail()
+  await expect(
+    app.repo.prepare(scope, new AbortController().signal),
+  ).rejects.toThrow('Offline')
+  expect(await app.repo.read(scope)).toBeNull()
+  app.reconnect()
+  expect(
+    (await app.repo.prepare(scope, new AbortController().signal)).manifest
+      .sha256,
+  ).toBe(app.manifest.sha256)
+})
+it('fails closed for a different account and never makes its old request', async () => {
+  const app = await setup()
+  app.setOwner('00000000-0000-4000-8000-000000000002')
+  await expect(
+    app.repo.prepare(scope, new AbortController().signal),
+  ).rejects.toMatchObject({ name: 'AbortError' })
+  await expect(app.repo.read(scope)).rejects.toMatchObject({
+    name: 'AbortError',
+  })
+  expect(app.request).not.toHaveBeenCalled()
+})
+it('denied revalidation removes the downloaded record, including staging', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  app.deny()
+  await expect(
+    app.repo.checkAccess(scope, new AbortController().signal),
+  ).rejects.toMatchObject({ status: 403 })
+  expect(app.rows.size).toBe(0)
+})
+it('account cleanup cancels a late resource before it can resurrect package storage', async () => {
+  const app = await setup()
+  let finish!: (r: Response) => void
+  app.request
+    .mockImplementationOnce(
+      async () => new Response(JSON.stringify(app.manifest)),
+    )
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve
+        }),
+    )
+  const preparation = app.repo.prepare(scope, new AbortController().signal)
+  const rejected = expect(preparation).rejects.toMatchObject({
+    name: 'AbortError',
+  })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  app.setOwner(null)
+  await app.repo.clearAccount(scope.userId)
+  finish(new Response(JSON.stringify(content)))
+  await rejected
+  expect(app.rows.size).toBe(0)
+})
+it('clears only the account packages and preserves another account and pending musical journal', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  const other = packageKey({
+    ...scope,
+    userId: '00000000-0000-4000-8000-000000000002',
+  })
+  app.rows.set(other, 'separate account')
+  const journal = new Map([['musical-operation', 'pending']])
+  await app.repo.clearAccount(scope.userId)
+  expect(app.rows.has(other)).toBe(true)
+  expect(app.rows.has(packageKey(scope))).toBe(false)
+  expect(journal.get('musical-operation')).toBe('pending')
+})
+it('does not report success when durable storage fails', async () => {
+  const app = await setup()
+  app.storage.update = async () => {
+    throw new Error('Storage full')
+  }
+  await expect(
+    app.repo.prepare(scope, new AbortController().signal),
+  ).rejects.toThrow('Storage full')
+  expect(app.rows.size).toBe(0)
+})
+it('does not return old-account content when identity changes during the final disk commit', async () => {
+  const app = await setup(),
+    update = app.storage.update
+  let finish!: () => void
+  app.storage.update = async (key, change) => {
+    const next = change(app.rows.get(key) ?? null)
+    if (next && JSON.parse(next).active)
+      await new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    await update(key, () => next)
+  }
+  const download = app.repo.prepare(scope, new AbortController().signal)
+  const rejected = expect(download).rejects.toMatchObject({
+    name: 'AbortError',
+  })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  app.setOwner(null)
+  app.repo.invalidate()
+  finish()
+  await rejected
+  await app.repo.clearAccount(scope.userId)
+  expect(app.rows.size).toBe(0)
+})

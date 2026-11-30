@@ -33,5 +33,28 @@
     "downloadFailedMessage": "This translation didn’t finish downloading. Check your connection and try again.",
     "deleteTitle": "Delete download",
     "deleteMessage": "Remove “{{name}}” from this device? You can download it again whenever you need it."
+  },
+  "packages": {
+    "title": "Offline services",
+    "signIn": "Sign in to read your downloaded services.",
+    "limit": "Save authorized songs, outlines and readings. Permission changes are checked when you reconnect.",
+    "saved": "On this device",
+    "empty": "No services downloaded yet.",
+    "requiresVps": "Connected services are not enabled in this version yet. Your Bible downloads remain available.",
+    "chooseChurch": "Choose a church",
+    "chooseAnnex": "Choose an annex",
+    "noPlans": "No services authorized for download in this annex.",
+    "download": "Download or update: {{name}}",
+    "offline": "Offline: you can read previously saved packages.",
+    "progress": "Downloading {{done}} of {{total}} resources",
+    "cancel": "Cancel download",
+    "meta": "Revision {{revision}} · {{date}} · {{size}} KB",
+    "export": "Share for Presenter",
+    "remove": "Remove this package",
+    "sessionError": "Your session expired. Sign in again.",
+    "permissionError": "You do not have permission to access this service.",
+    "conflictError": "The service changed during download. Try again.",
+    "error": "The operation could not finish. Check your connection and available storage.",
+    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again."
   }
 }
