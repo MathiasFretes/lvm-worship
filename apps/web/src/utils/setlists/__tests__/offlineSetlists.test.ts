@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest'
-import {createOfflineSetlists,prepareOfflineSetlist,type OfflineSetlist,type RehearsalSong} from '@lavozmisionera/core/setlists/offlineSetlists'
+import {createOfflineSetlists,prepareOfflineSetlist,offlineSetlistSummary,type OfflineSetlist,type RehearsalSong} from '@lavozmisionera/core/setlists/offlineSetlists'
 
 const song:RehearsalSong={id:'song-1',slug:'song',title:'Song',artist:null,default_key:'D',tempo:72,time_signature:'4/4',chordpro_content:'[D]Cantamos'}
 function set(id='set-1'):OfflineSetlist{return {id,name:'Sunday',serviceDate:null,updatedAt:null,savedAt:'2026-11-20T12:00:00Z',items:[{entryKey:'first',songId:song.id,toKey:'E',notes:'Quiet intro',song:{...song},verseLines:null}]}}
@@ -9,6 +9,51 @@ function memory(){
   return {values,storage,cache:createOfflineSetlists(storage)}
 }
 describe('downloaded rehearsal setlists',()=>{
+  it('cancels before fetching and leaves the previous download untouched',async()=>{
+    const {cache,values}=memory()
+    await cache.save('owner',set())
+    const before=values.get('owner')
+    const controller=new AbortController()
+    controller.abort()
+    const fetchSong=vi.fn(async()=>song)
+    await expect(prepareOfflineSetlist(set(),{signal:controller.signal,fetchSong,fetchReading:async()=>[]})
+      .then(result=>cache.save('owner',result))).rejects.toMatchObject({name:'AbortError'})
+    expect(fetchSong).not.toHaveBeenCalled()
+    expect(values.get('owner')).toBe(before)
+  })
+  it('cancels a pending request immediately and ignores its eventual response',async()=>{
+    const controller=new AbortController()
+    let finish!:(song:RehearsalSong)=>void
+    const progress=vi.fn()
+    const request=new Promise<RehearsalSong>(resolve=>{finish=resolve})
+    const preparation=prepareOfflineSetlist(set(),{signal:controller.signal,fetchSong:()=>request,fetchReading:async()=>[],onProgress:progress})
+    const rejected=expect(preparation).rejects.toMatchObject({name:'AbortError'})
+    controller.abort()
+    await rejected
+    finish(song)
+    await Promise.resolve()
+    expect(progress).not.toHaveBeenCalled()
+  })
+  it('preserves an earlier download when a later resource fails',async()=>{
+    const {cache,values}=memory()
+    await cache.save('owner',set())
+    const before=values.get('owner')
+    const input=set()
+    input.items.push({...input.items[0],entryKey:'reading',songId:'v:john'})
+    await expect(prepareOfflineSetlist(input,{fetchSong:async()=>song,fetchReading:async()=>{throw new Error('Disconnected')}})
+      .then(result=>cache.save('owner',result))).rejects.toThrow('Disconnected')
+    expect(values.get('owner')).toBe(before)
+  })
+  it('summarizes repeated appearances, readings and UTF-8 content without private metadata',()=>{
+    const input=set()
+    input.items.push({...input.items[0],entryKey:'return'})
+    input.items.push({...input.items[0],entryKey:'reading',songId:'v:john',verseLines:[{verse:true,chapter:3,number:16,text:'Amó 🎶',showChapter:true}]})
+    const summary=offlineSetlistSummary(input)
+    expect(summary).toMatchObject({songOccurrences:2,readings:1})
+    expect(summary.bytes).toBeGreaterThan(JSON.stringify(input).length)
+    Object.assign(input,{privateNote:'not included'.repeat(100)})
+    expect(offlineSetlistSummary(input)).toEqual(summary)
+  })
   it('uses the storage transaction instead of a separate read and write',async()=>{
     let raw:string|null=null
     const read=vi.fn(async()=>raw)

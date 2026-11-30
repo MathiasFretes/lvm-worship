@@ -5,7 +5,14 @@ export async function checkWorshipRelease({ url, candidate = 'HEAD', cwd = proce
   const response = await fetchImpl(new URL('/deployment.json', url), { cache: 'no-store', signal: AbortSignal.timeout(15000) })
   if (!response.ok) throw new Error(`Deployment manifest returned HTTP ${response.status}`)
   const manifest = await response.json()
-  if (manifest.component !== 'worship-web' || !/^[a-f0-9]{40}$/.test(manifest.commit || '')) {
+  const identifiesWorship = manifest && (
+    manifest.component === 'worship-web' || manifest.product === 'worship'
+  )
+  const conflictingIdentity = manifest && (
+    (manifest.component !== undefined && manifest.component !== 'worship-web') ||
+    (manifest.product !== undefined && manifest.product !== 'worship')
+  )
+  if (!identifiesWorship || conflictingIdentity || !/^[a-f0-9]{40}$/.test(manifest.commit || '')) {
     throw new Error('Invalid Worship deployment manifest; reconcile it before publishing')
   }
   const git = args => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()

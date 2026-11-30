@@ -45,6 +45,15 @@ function snapshotSetlist(setlist: OfflineSetlist): OfflineSetlist {
       }))??null}))}
 }
 
+export function offlineSetlistSummary(setlist: OfflineSetlist) {
+  validateOfflineSetlist(setlist)
+  return {
+    bytes: utf8Bytes(JSON.stringify(snapshotSetlist(setlist))),
+    songOccurrences: setlist.items.filter(item => !item.songId.startsWith('v:')).length,
+    readings: setlist.items.filter(item => item.songId.startsWith('v:')).length,
+  }
+}
+
 export function validateOfflineSetlist(value: unknown): asserts value is OfflineSetlist {
   if (!value || typeof value !== 'object') throw new Error('Invalid offline setlist')
   const set = value as OfflineSetlist
@@ -133,27 +142,50 @@ export async function prepareOfflineSetlist(input: Omit<OfflineSetlist, 'savedAt
   fetchSong: (songId: string, slug: string | null) => Promise<RehearsalSong | null>
   fetchReading: (verseId: string) => Promise<VerseLine[]>
   onProgress?: (done: number, total: number) => void
+  signal?: AbortSignal
 }): Promise<OfflineSetlist> {
+  const checkActive = () => {
+    if (deps.signal?.aborted) throw Object.assign(new Error('Offline preparation cancelled'), { name: 'AbortError' })
+  }
+  function awaitActive<T>(pending: Promise<T>): Promise<T> {
+    if (!deps.signal) return pending
+    const signal = deps.signal
+    return new Promise((resolve, reject) => {
+      const abort = () => {
+        signal.removeEventListener('abort', abort)
+        reject(Object.assign(new Error('Offline preparation cancelled'), { name: 'AbortError' }))
+      }
+      signal.addEventListener('abort', abort, { once: true })
+      if (signal.aborted) abort()
+      pending.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+    })
+  }
+  checkActive()
+  if (!Array.isArray(input.items) || input.items.length > 500) throw new Error('Invalid offline setlist entries')
   const items: RehearsalItem[] = []
   const songs = new Map<string, RehearsalSong>()
   let bytes=utf8Bytes(JSON.stringify({id:input.id,name:input.name,serviceDate:input.serviceDate,updatedAt:input.updatedAt}))+128
   for (const entry of input.items) {
+    checkActive()
     let song: RehearsalSong, verseLines: VerseLine[] | null = null
     if (entry.songId.startsWith('v:')) {
-      verseLines = await deps.fetchReading(entry.songId)
+      verseLines = await awaitActive(deps.fetchReading(entry.songId))
       song = snapshotSong({ ...entry.song, chordpro_content: null })
     } else {
-      const loaded = songs.get(entry.songId) ?? await deps.fetchSong(entry.songId, entry.song.slug)
+      const loaded = songs.get(entry.songId) ?? await awaitActive(deps.fetchSong(entry.songId, entry.song.slug))
+      checkActive()
       if (!loaded) throw new Error('Missing offline song')
       songs.set(entry.songId, snapshotSong(loaded))
       song = snapshotSong(loaded)
     }
+    checkActive()
     const item={entryKey:entry.entryKey,songId:entry.songId,toKey:entry.toKey,notes:entry.notes,sectionOrderText:entry.sectionOrderText??'',song,verseLines}
     bytes+=utf8Bytes(JSON.stringify(item))+1
     if(bytes>OFFLINE_SETLIST_BYTES)throw new Error('Offline setlists exceed storage budget')
     items.push(item)
     deps.onProgress?.(items.length, input.items.length)
   }
+  checkActive()
   const result = { id:input.id,name:input.name,serviceDate:input.serviceDate,updatedAt:input.updatedAt,savedAt: new Date().toISOString(), items }
   validateOfflineSetlist(result)
   return snapshotSetlist(result)

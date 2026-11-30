@@ -121,7 +121,10 @@ node infra/vps/check-worship-release.mjs https://srv2137598.hstgr.cloud HEAD
 ```
 
 El comando lee `/deployment.json`, exige un SHA completo conocido y verifica que
-la versión publicada sea antecesora del candidato. Rechaza una rama vieja,
+la versión publicada sea antecesora del candidato. Acepta la identidad histórica
+`component: "worship-web"` y la actual `product: "worship"`; si aparecen ambas,
+deben coincidir. No sustituye el manifiesto publicado ni omite el control de
+ascendencia. Rechaza una rama vieja,
 historia divergente, un manifiesto inválido o un servidor inaccesible. El workflow
 web ejecuta este control y sus pruebas con `fetch-depth: 0`; lint, tests, paridad,
 compilación y QA visual fallan el job ante errores. Los jobs nativos conservan su

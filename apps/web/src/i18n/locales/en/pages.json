@@ -238,6 +238,9 @@
     "pending": "Pending"
   },
   "setlist": {
+    "offlineUsage": "Downloaded setlists: {{total}} · {{size}} KiB",
+    "offlineContents": "Song appearances: {{songs}} · Readings: {{readings}} · {{size}} KiB",
+    "cancelOfflinePreparation": "Cancel download preparation",
     "title": "Setlist Builder",
     "saved": "(saved)",
     "shareSet": "Share",

@@ -155,6 +155,8 @@ function SetlistWorkspacePage({ connected }) {
   const currentUser = useRef(session?.user?.id)
   currentUser.current = session?.user?.id
   const [offlineProgress, setOfflineProgress] = useState(null)
+  const offlineDownload = useRef(null)
+  useEffect(() => () => { offlineDownload.current?.abort() }, [routeId, session?.user?.id])
   const chordStyle = useChordStyle()
   const isMobile = useIsMobile()
 
@@ -162,7 +164,9 @@ function SetlistWorkspacePage({ connected }) {
   const { items, catalog, songs, songsLoading, songsError, retrySongs } = controller
   const downloadCurrentRehearsal = async () => {
     const ownerId = session?.user?.id
-    if (!ownerId || offlineProgress || controller.loading) return
+    if (!ownerId || offlineDownload.current || controller.loading) return
+    const download = new AbortController()
+    offlineDownload.current = download
     try {
       if (controller.entryCount !== items.length) throw new Error('Some setlist entries are unavailable')
       grantOfflineAccess(ownerId)
@@ -171,16 +175,27 @@ function SetlistWorkspacePage({ connected }) {
         id: routeId || 'local-draft', name: controller.name || t('setlist.untitledSet'),
         serviceDate: controller.serviceDate || null, updatedAt: controller.updatedAt || null,
         items: items.map(item => ({ ...item, notes: item.notes ?? null })),
-      }, { client: supabase, catalog, onProgress: (done, total) => setOfflineProgress({ done, total }) })
+      }, { client: supabase, catalog, signal: download.signal, onProgress: (done, total) => {
+        if (!download.signal.aborted) setOfflineProgress({ done, total })
+      } })
       entriesFromOffline(setlist)
-      await prepareOfflineShell()
+      await prepareOfflineShell({ signal: download.signal })
+      if (download.signal.aborted) return
       if (currentUser.current !== ownerId || offlineOwner() !== ownerId) return
+      setOfflineProgress({ done: items.length, total: items.length, committing: true })
       await offlineSetlists.save(ownerId, setlist)
       if (currentUser.current !== ownerId || offlineOwner() !== ownerId) return
       notifyOfflineSetlists()
       showToast(t('mixer.saved'))
-    } catch { showToast(t('mixer.saveError')) }
-    finally { setOfflineProgress(null) }
+    } catch (error) {
+      if (!download.signal.aborted && error?.name !== 'AbortError') showToast(t('mixer.saveError'))
+    }
+    finally {
+      if (offlineDownload.current === download) {
+        offlineDownload.current = null
+        setOfflineProgress(null)
+      }
+    }
   }
   const sectionLabels = useMemo(() => {
     const labels = {}
@@ -837,7 +852,10 @@ function SetlistWorkspacePage({ connected }) {
         ) : null}
       </Toolbar>
 
-      {offlineProgress ? <p role="status">{t('mixer.saving')} {offlineProgress.done}/{offlineProgress.total}</p> : null}
+      {offlineProgress ? <>
+        <p role="status">{t('mixer.saving')} {offlineProgress.done}/{offlineProgress.total}</p>
+        {!offlineProgress.committing ? <Button variant="secondary" onClick={() => offlineDownload.current?.abort()}>{t('setlist.cancelOfflinePreparation')}</Button> : null}
+      </> : null}
       <OfflineSetlists />
 
       {legacySets.length > 0 ? (

@@ -12,10 +12,11 @@ function snapshotSong(song) {
   }
 }
 
-export async function downloadRehearsal(input, { client, catalog, onProgress, fetchChapter = fetchBibleChapter }) {
+export async function downloadRehearsal(input, { client, catalog, onProgress, signal, fetchChapter = fetchBibleChapter }) {
   const chapters = new Map()
   return prepareOfflineSetlist(input, {
     onProgress,
+    signal,
     async fetchSong(id, slug) {
       const local = catalog.byDbId?.get(id) || catalog.byId?.get(id) || catalog.byId?.get(slug)
       if (local?.chordpro_content?.trim()) return snapshotSong(local)

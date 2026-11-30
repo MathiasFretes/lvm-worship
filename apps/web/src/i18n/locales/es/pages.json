@@ -238,6 +238,9 @@
     "pending": "Pendiente"
   },
   "setlist": {
+    "offlineUsage": "Repertorios descargados: {{total}} · {{size}} KiB",
+    "offlineContents": "Apariciones musicales: {{songs}} · Lecturas: {{readings}} · {{size}} KiB",
+    "cancelOfflinePreparation": "Cancelar preparación de descarga",
     "title": "Creador de repertorios",
     "saved": "(guardado)",
     "shareSet": "Compartir repertorio",
