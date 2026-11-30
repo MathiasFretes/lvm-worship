@@ -13,6 +13,7 @@ export * from './chordpro/solfege'
 export * from './chordpro/diatonicChords'
 // Key-spelled scale-degree notes + a spelling-preserving chord root
 export * from './chordpro/scaleDegrees'
+export * from './chordpro/presentation'
 // Pure text-editing helpers for the shared song editor (insert/wrap + presets)
 export * from './chordpro/editing'
 // Transposition + KEYS (chordpro/index.js)

@@ -1,5 +1,6 @@
 // Turkish-style fixed-do solfège mapping for chord display.
 // Letter-based ChordPro stays canonical; this is presentation only.
+import { chordToDegrees, simplifyChord } from './presentation'
 
 const ROOT_TO_SOLFEGE = {
   C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si',
@@ -25,8 +26,10 @@ export function symToSolfege(sym) {
 
 export function formatChord(sym, opts = {}) {
   if (!sym) return sym
-  if (opts.style === 'solfege') return symToSolfege(sym)
-  return String(sym)
+  const display = opts.simplify ? simplifyChord(sym, opts) : String(sym)
+  if (opts.style === 'solfege') return symToSolfege(display)
+  if (opts.style === 'numbers') return chordToDegrees(display, opts.key)
+  return display
 }
 
 export function formatKeyDisplay(key, style = 'letters') {
