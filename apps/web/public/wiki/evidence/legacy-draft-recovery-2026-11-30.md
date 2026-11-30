@@ -12,4 +12,4 @@ El gate de navegador/API/PostgreSQL real repitió el flujo conectado y después 
 
 607 pruebas Web, 977 móviles, TypeScript, lint, i18n, build Web QA y exportaciones Hermes Android/iOS aprobados. Los bundles nativos verifican el cambio compartido del diario; no prueban una pantalla nativa de recuperación.
 
-Informe, captura, hashes y limpieza: Service `docs/qa/legacy-draft-recovery-2026-11-30.md`. No hubo merge ni despliegue. Falta la recuperación de diarios nativos anteriores sin anexo, el reinicio completo del navegador y la paridad de las herramientas del workspace anterior. La validación física Expo sigue aplazada.
+Informe, captura, hashes y limpieza: Service `docs/qa/legacy-draft-recovery-2026-11-30.md`. No hubo merge ni despliegue. La recuperación nativa anterior ya tiene implementación y pruebas locales posteriores: [informe nativo](native-draft-recovery-2026-11-30.md). Siguen pendientes el reinicio completo del navegador y la paridad de las herramientas del workspace anterior. La validación física Expo sigue aplazada.
