@@ -31,4 +31,4 @@ Metro mantiene la advertencia de resolución alternativa de `@noble/hashes/crypt
 
 Estas pruebas verifican lógica local y compilación. **No certifican la interacción del modal en un teléfono ni un nuevo recorrido contra PostgreSQL**. No se instaló APK; la prueba física continúa aplazada por decisión del usuario. No hubo merge, cambios de API/esquema ni acceso a producción.
 
-Pendientes del plan: reinicio completo del proceso de navegador, recuperación física en Expo, consolidación de ramas y paridad restante de herramientas musicales. El flujo real anterior Web → Service → Presenter conserva su evidencia separada y no se presenta como una ejecución de esta nueva interfaz nativa.
+Actualización: el [reinicio completo del navegador y continuidad hasta Presenter](browser-restart-2026-11-30.md) ya pasó un ensayo separado. Siguen pendientes la recuperación física en Expo, consolidación de ramas y paridad restante de herramientas musicales. El recorrido Web no se presenta como una ejecución de esta nueva interfaz nativa.
