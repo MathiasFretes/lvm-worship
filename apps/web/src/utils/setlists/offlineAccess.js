@@ -1,5 +1,8 @@
 const KEY = 'lvm.offline-access.v1'
 const EVENT = 'lvm:offline-access'
+import { removeServicePackagesForAccount } from '../../features/setlist/servicePackageStorage'
+import { showToast } from '../app/toast'
+import i18n from '../../i18n'
 
 // This permits only reading explicitly downloaded material on this device.
 // It is never a server session, role or permission to modify remote data.
@@ -22,6 +25,7 @@ export function reconcileOfflineAccess(event, session) {
   if (event === 'SIGNED_OUT' || !session || session.user?.id !== owner) {
     localStorage.removeItem(KEY)
     window.dispatchEvent(new Event(EVENT))
+    void removeServicePackagesForAccount(owner).catch(() => showToast(i18n.t('pages:servicePack.clearError')))
   }
 }
 

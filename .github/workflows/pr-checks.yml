@@ -4,7 +4,6 @@ name: PR Checks
 
 on:
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -84,6 +83,19 @@ jobs:
         with:
           name: offline-preparation-qa
           path: test-results/offline-preparation/
+
+      - name: Complete service package offline browser gate
+        working-directory: apps/web
+        run: |
+          node ../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5192 --strictPort &
+          node scripts/verify-offline-service.mjs
+
+      - name: Upload complete service package evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-service-package-qa
+          path: test-results/offline-service/
 
   # apps/mobile had no CI at all until now — its typecheck/test/i18n:check
   # scripts existed but nothing ran them, and every root script delegates to

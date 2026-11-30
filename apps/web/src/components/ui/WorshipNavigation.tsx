@@ -168,6 +168,7 @@ export default function WorshipNavigation() {
                 {popover === 'account' && <div className="lvm-worship-nav__popover lvm-worship-nav__account">
                   <p>{profile?.display_name || session?.user?.email}</p>
                   <Link to="/profile" onClick={() => setPopover(null)}>{t('profile')}</Link>
+                  <Link to="/offline-service" onClick={() => setPopover(null)}>{t('pages:servicePack.title')}</Link>
                   {hasMinRole('user') && <Link to="/portal/editor" onClick={() => setPopover(null)}>{t('songEditor')}</Link>}
                   {hasMinRole('admin') && <a href="/service/admin" onClick={() => setPopover(null)}>LVM Service</a>}
                   <button type="button" onClick={signOut}><LogOutIcon />{t('signOut')}</button>
@@ -195,6 +196,7 @@ export default function WorshipNavigation() {
             </nav>
             <div className="lvm-worship-nav__drawer-footer">
               <OfflineBadge forceText />
+              <Link to="/offline-service" onClick={closeDrawer}>{t('pages:servicePack.title')}</Link>
               <SettingsCluster orientation="column" />
               {!loading && (isLoggedIn ? <>
                 <Link to="/profile" onClick={closeDrawer}>{profile?.display_name || t('profile')}</Link>

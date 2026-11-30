@@ -16,7 +16,21 @@ During preparation, **Cancel download preparation / Cancelar preparación de des
 
 Downloads are scoped to the signed-in account, with up to 50 rehearsals and a 16 MiB content budget. They do not replace the separate pending-edit journal. Signing out removes access to the previous account's downloads; it does not grant another user access to them or authorize server operations while offline.
 
-This increment does not implement the full institutional service package: authorized sermon outlines, resource manifests/hashes, resumable resource downloads and explicit annex scope remain planned work. It does not change the Service 0.1 exchange contract.
+The personal rehearsal download is separate from the institutional service package described below. Both preserve the Service 0.1 exchange contract.
+
+## Institutional service packages
+
+The phase 1 candidate adds `/offline-service`, also available from the account menu and mobile drawer. Service assigns each service to an annex and authorizes its institutional material. The package contains the persisted service order, songs/chords, sermon outlines, Scripture and authorized supplementary chapters. Personal journals are excluded.
+
+The administrative workflow, manifest and access rules are specified in Service's `contracts/offline-service-1.md`. Chapter references in outlines use `[[biblia:Reference]]` / `[[bible:Reference]]`; the authorized text must be attached before preparation. Free-form citations and third-party downloads are not assumed to be authorized.
+
+The reader verifies resource and manifest hashes, keeps an incomplete preparation separate from the previous complete copy and resumes with verified resources after interruption. It reuses unchanged content only within the same account/church/annex/service scope. The final replacement is transactional. Downloads show their saved revision, date and size; the local service package store supports 50 records per account, a 16 MiB package content limit and a 128 MiB total database limit including preparations.
+
+You can reopen the saved service after closing the browser without Internet. Changing the annex does not display the other scope's content. When an online session becomes available, access is checked again and rejected material is removed. Signing out deletes service packages/preparations while preserving the separate musical edit journal. Offline permission changes cannot be known until the server is reachable.
+
+**Export Service 0.1 for Presenter** works offline. It preserves the original service order and excludes supplementary reference chapters and internal scope metadata. This candidate does not add a new native Expo package reader or change Presenter's projection protocol.
+
+The complete package depends on Service migration 013 and its compatible API. The candidate is not a production publication.
 
 ## Developer verification
 
