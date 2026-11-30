@@ -114,12 +114,19 @@ export function createArrangementCatalog(options: { scope: ArrangementScope; req
  * before sending. It never creates another queue or chooses a newer version. */
 export function arrangementSelectionCommand(input: {
   scope: ArrangementScope; serviceId: string; operationId: string; revision: number; serviceRevision: number
-  selections: { version: SelectedArrangement; key: string | null }[]
+  selections: ({ version: SelectedArrangement; key: string | null } | { song: ArrangementSong; key: string | null })[]
 }) {
   const scope = arrangementScope(input.scope)
   if (!text(input.serviceId, 200) || !uuid.test(input.operationId) || !integer(input.revision, 0) || !integer(input.serviceRevision) || !Array.isArray(input.selections) || !input.selections.length || input.selections.length > 500) return invalid()
   const expectedSongs: ArrangementSong[] = []
   const selections = input.selections.map(selection => {
+    if ('song' in selection) {
+      object(selection, ['song', 'key'])
+      const song = arrangementSongInKey(selection.song, selection.key)
+      expectedSongs.push(song)
+      return { song }
+    }
+    object(selection, ['version', 'key'])
     const version = parseSelectedArrangement(selection.version)
     if (version.churchId !== scope.churchId || version.annexId !== scope.annexId) return invalid()
     const song = arrangementSongInKey(version.snapshot, selection.key)

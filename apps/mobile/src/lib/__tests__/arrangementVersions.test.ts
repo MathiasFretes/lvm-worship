@@ -70,6 +70,20 @@ describe('exact arrangement version selection', () => {
     request.mockImplementationOnce(async () => { active = false; return jsonResponse([record]) })
     await expect(repo.versions(id)).rejects.toThrow('scope')
   })
+  it('preserves mixed occurrence order without assigning arrangement provenance to plain songs', () => {
+    const selected = selectArrangementVersion(record, scope)
+    const plain = { ...structuredClone(record.document.song), songId: 'legacy-song', title: 'Canción sin versión' }
+    const input = { scope, serviceId: 'culto/uno', operationId: '00000000-0000-4000-9400-000000000099', revision: 0, serviceRevision: 4,
+      selections: [{ version: selected, key: 'G' }, { song: plain, key: 'A' }, { version: selected, key: 'A' }] }
+    const command = arrangementSelectionCommand(input)
+    expect(arrangementSelectionCommand(JSON.parse(JSON.stringify(input)))).toEqual(command)
+    const rows = JSON.parse(String(command.init.body)).p_selections
+    expect(rows.map((row: Record<string, unknown>) => Object.keys(row))).toEqual([['arrangementId', 'revision', 'key'], ['song'], ['arrangementId', 'revision', 'key']])
+    expect(command.expectedSongs.map(song => [song.songId, song.key])).toEqual([[songId, 'G'], ['legacy-song', 'A'], [songId, 'A']])
+    expect(rows[1].song.sections[0].lines[0]).toMatchObject({ text: '😀 [texto literal] Cantamos', chords: [{ symbol: 'A/C#', index: 3 }, { symbol: 'E/G#', index: 19 }] })
+    expect(plain.key).toBe('G')
+    expect(() => arrangementSelectionCommand({ ...input, selections: [{ version: selected, song: plain, key: 'A' }] })).toThrow()
+  })
   it('preserves permission/revision errors for the host rather than treating them as an empty catalog', async () => {
     const repo = createArrangementCatalog({ scope, request: async () => jsonResponse({}, 403), isActive: () => true })
     await expect(repo.list()).rejects.toMatchObject({ status: 403 })
