@@ -106,3 +106,13 @@ it('explains missing cross-tab coordination instead of editing without a lock', 
   expect(fetcher).not.toHaveBeenCalled()
   expect(localStorage.length).toBe(0)
 })
+
+it('explicitly prepares offline access only after the scoped draft can be read', async () => {
+  render(<AnnexServiceWorkspace {...props} />)
+  await screen.findByText('Culto de prueba')
+  expect(localStorage.getItem('lvm.offline-access.v1')).toBeNull()
+  click('connectedArrangements.prepareOffline')
+  await screen.findByText('connectedArrangements.offlineReady')
+  expect(JSON.parse(localStorage.getItem('lvm.offline-access.v1'))).toEqual({ version: 1, ownerId: props.userId })
+  expect(writes).toHaveLength(0)
+})
