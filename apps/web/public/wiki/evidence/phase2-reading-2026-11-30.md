@@ -14,7 +14,7 @@ This branch starts from `main`, independently of the native offline-package cand
 
 Web: 631 tests across 102 files; build, lint and locale parity passed. The new cases cover major/minor keys, chromatic spelling, slash bass, transposition, triad preservation, unsupported text, explicit sus/add behavior, persistence and reset.
 
-Native: the existing 950-test suite and TypeScript passed. Android and iOS Hermes exports passed serially after the final core changes. These checks protect shared-code compatibility; **Expo's viewer controls are not wired to these new options yet**. Its device gate remains deferred by the owner. The separate native offline-package branch has its own 963-test result; the counts are not interchangeable.
+At the initial Web checkpoint, the existing 950-test native suite and TypeScript passed, as did serial Android/iOS Hermes exports. Those checks protected shared-code compatibility. [The native follow-up](phase2-native-reading-2026-11-30.md) subsequently wired the viewer controls and records its own tests. Its device gate remains deferred by the owner. The separate native offline-package branch has its own 963-test result; the counts are not interchangeable.
 
 A local Chromium fixture used the real Workspace, InstrumentalLine and MeasuredLine components and Vite's normal module processing. It verified `Gmaj7/B → 1/3`, `D7sus4 → 5sus4`, `Emadd9 → 6madd9`, unchanged original lyrics, persisted choices after full reload and the mobile tools panel at 390 px. It did not use the deployed application or PostgreSQL.
 
@@ -24,4 +24,4 @@ Local artifacts: `D:/lvm-qa/phase2-presentation/`, including the retained fixtur
 
 ## Still required by the full phase
 
-Wire the shared presentation options into Expo's viewer and sizing path; validate their persistence and layout. Complete the catalog/filter and preparation-state inventory, institutional arrangement versions/history, bulk-import preview/validation/duplicate reporting, diagrams/left-handed parity and associated tutorials. Preserve immutable arrangement snapshots for approved service occurrences. These requirements remain open.
+Validate the native follow-up's persistence and layout on devices. Complete the catalog/filter and preparation-state inventory, institutional arrangement versions/history, bulk-import preview/validation/duplicate reporting, diagrams/left-handed parity and associated tutorials. Preserve immutable arrangement snapshots for approved service occurrences. These requirements remain open.

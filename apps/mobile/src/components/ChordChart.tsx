@@ -7,6 +7,7 @@ import {
   transposeInstrumental,
   transposeSymPrefer,
 } from '@lavozmisionera/core'
+import { chordDisplayOptions, type ChordReadingOptions } from '../lib/chordReading'
 import { useTheme } from '../theme/ThemeProvider'
 
 // Chord chart: lyrics render in the system SANS-SERIF face (SF Pro on iOS,
@@ -48,6 +49,8 @@ type Props = {
   showSections?: boolean
   fontScale?: number
   chordStyle?: ChordStyle
+  displayKey?: string
+  readingOptions?: ChordReadingOptions
 }
 
 function ChordChartInner({
@@ -58,6 +61,8 @@ function ChordChartInner({
   showSections = true,
   fontScale = 1,
   chordStyle = 'letters',
+  displayKey,
+  readingOptions,
 }: Props) {
   // The parser re-opens a section after an inline {instrumental} directive,
   // which can leave an empty trailing copy — skip line-less sections so no
@@ -76,6 +81,8 @@ function ChordChartInner({
           showSections={showSections}
           fontScale={fontScale}
           chordStyle={chordStyle}
+          displayKey={displayKey}
+          readingOptions={readingOptions}
         />
       ))}
     </View>
@@ -95,6 +102,8 @@ export type RenderOpts = {
   showSections: boolean
   fontScale: number
   chordStyle: ChordStyle
+  displayKey?: string
+  readingOptions?: ChordReadingOptions
 }
 
 // Exported for AutoFitChart, which renders the same sections one column at a
@@ -162,7 +171,8 @@ const staticStyles = StyleSheet.create({
 
 function ChartLineInner({ line, ...opts }: RenderOpts & { line: SongLine }) {
   const t = useTheme()
-  const { steps, preferFlat, showChords, fontScale, chordStyle } = opts
+  const { steps, preferFlat, showChords, fontScale, chordStyle, displayKey, readingOptions } = opts
+  const displayOptions = useMemo(() => chordDisplayOptions(chordStyle, displayKey, readingOptions), [chordStyle, displayKey, readingOptions])
 
   // One object per (theme, fontScale) instead of ~6 fresh literals per word.
   const s = useMemo(() => {
@@ -210,9 +220,9 @@ function ChartLineInner({ line, ...opts }: RenderOpts & { line: SongLine }) {
   const rows = useMemo(
     () =>
       line.instrumental
-        ? formatInstrumental(transposeInstrumental(line.instrumental, steps, preferFlat, { style: chordStyle }))
+        ? formatInstrumental(transposeInstrumental(line.instrumental, steps, preferFlat, displayOptions))
         : null,
-    [line, steps, preferFlat, chordStyle],
+    [line, steps, preferFlat, displayOptions],
   )
 
   const hasChords = showChords && line.chords.length > 0
@@ -223,12 +233,12 @@ function ChartLineInner({ line, ...opts }: RenderOpts & { line: SongLine }) {
         ? buildWordCells(
             line.lyrics,
             line.chords.map((c) => ({
-              sym: formatChord(transposeSymPrefer(c.sym, steps, preferFlat), { style: chordStyle }),
+              sym: formatChord(transposeSymPrefer(c.sym, steps, preferFlat), displayOptions),
               index: c.index,
             })),
           )
         : null,
-    [hasChords, line, steps, preferFlat, chordStyle],
+    [hasChords, line, steps, preferFlat, displayOptions],
   )
 
   // Instrumental (chord-only) line — a row of mono chord tokens.

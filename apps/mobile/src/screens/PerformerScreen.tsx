@@ -562,6 +562,7 @@ export default function PerformerScreen({ setlistId }: { setlistId: string }) {
                 }}
               >
                 <AutoFitChart
+                  displayKey={effectiveKey}
                   doc={doc}
                   steps={steps}
                   preferFlat={preferFlat}

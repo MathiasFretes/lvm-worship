@@ -44,6 +44,7 @@ import {
   syncReaderReminderOnLaunch,
 } from '../src/lib/readerReminderService'
 import { hydrateViewerPrefs } from '../src/lib/viewerPrefs'
+import { hydrateChordReading } from '../src/lib/chordReading'
 import { setFocusedRouteKey } from '../src/lib/topRoute'
 import { startAccessibilityFlags } from '../src/lib/accessibilityFlagsService'
 import { applyOrientationLock } from '../src/lib/orientationLock'
@@ -327,6 +328,7 @@ export default function RootLayout() {
         hydrateReadingStreak(store),
         hydrateReaderReminder(store),
         hydrateViewerPrefs(store),
+        hydrateChordReading(store),
         hydrateBibleTranslationPref(store),
         // Daily Word reader typography (size / typeface / verse layout / line
         // spacing). Gates the splash like the rest so the reader's first paint

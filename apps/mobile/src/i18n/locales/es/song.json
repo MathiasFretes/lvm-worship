@@ -145,7 +145,15 @@
     "columns": "Columnas",
     "screen": "Pantalla",
     "hideControlsWhenIdle": "Ocultar controles al estar inactivo",
-    "keepScreenAwake": "Mantener pantalla encendida"
+    "keepScreenAwake": "Mantener pantalla encendida",
+    "readingChords": "Lectura de acordes",
+    "relativeDegrees": "Grados relativos al tono seleccionado",
+    "simplify": "Simplificar extensiones de acordes",
+    "simplifySus": "Simplificar también acordes sus",
+    "simplifyAdd": "Simplificar también acordes add",
+    "displayOnly": "Solo cambia la lectura. Los arreglos guardados, diagramas y exportaciones conservan los acordes originales. En tonos menores se usa la escala menor natural.",
+    "savingReading": "Guardando preferencias de lectura…",
+    "readingSaveError": "No se pudieron guardar o recuperar las preferencias de lectura. Intentá cambiar la opción de nuevo."
   },
   "transpose": {
     "down": "Bajar tono",

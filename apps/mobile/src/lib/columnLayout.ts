@@ -301,6 +301,8 @@ export type MeasureInputs = {
   chordStyle: string
   showChords: boolean
   showSections: boolean
+  displayKey?: string
+  readingOptions?: { relativeDegrees: boolean; simplify: boolean; simplifySus: boolean; simplifyAdd: boolean }
 }
 
 /**
@@ -318,5 +320,10 @@ export function columnMeasureKey(i: MeasureInputs): string {
     i.chordStyle,
     i.showChords ? 1 : 0,
     i.showSections ? 1 : 0,
+    i.displayKey ?? '',
+    i.readingOptions?.relativeDegrees ? 1 : 0,
+    i.readingOptions?.simplify ? 1 : 0,
+    i.readingOptions?.simplifySus ? 1 : 0,
+    i.readingOptions?.simplifyAdd ? 1 : 0,
   ].join('|')
 }

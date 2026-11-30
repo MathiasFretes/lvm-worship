@@ -6,6 +6,7 @@ import { hydrateRecents, getRecentlyOpened } from '../recents'
 import { hydrateReadingStreak, getReadingStreak, DEFAULT_READING_STREAK } from '../readingStreak'
 import { hydrateReaderReminder, getReaderReminder, DEFAULT_READER_REMINDER } from '../readerReminder'
 import { DEFAULT_COLUMNS, getColumns, hydrateViewerPrefs } from '../viewerPrefs'
+import { CHORD_READING_KEY, getChordReadingSnapshot, hydrateChordReading } from '../chordReading'
 import {
   __resetReaderSettingsForTest,
   defaultReaderSettings,
@@ -50,13 +51,20 @@ function makeStore(seed: Record<string, string> = {}) {
 
 describe.each([{ product: 'LVM' }])('$product · LAUNCH_STORAGE_KEYS', () => {
   it('covers the LVM keys read at launch without duplicates', () => {
-    expect(LAUNCH_STORAGE_KEYS).toHaveLength(16)
-    expect(new Set(LAUNCH_STORAGE_KEYS).size).toBe(16)
+    expect(LAUNCH_STORAGE_KEYS).toHaveLength(17)
+    expect(new Set(LAUNCH_STORAGE_KEYS).size).toBe(17)
     expect(LAUNCH_STORAGE_KEYS.every((key) => key.startsWith('lvm.'))).toBe(true)
   })
 })
 
 describe.each([{ product: 'LVM' }])('$product · primeLaunchStorage', () => {
+  it('hydrates persisted chord reading options from the same launch batch', async () => {
+    const { store } = makeStore({ [CHORD_READING_KEY]: JSON.stringify({ relativeDegrees: true, simplify: true }) })
+    await hydrateChordReading(await primeLaunchStorage(store))
+    expect(getChordReadingSnapshot().options).toMatchObject({ relativeDegrees: true, simplify: true })
+    expect(store.multiGetCalls).toBe(1)
+    expect(store.getItemCalls).toEqual([])
+  })
   it('reads every key in ONE multiGet and serves hydration from it', async () => {
     const { store } = makeStore()
     const primed = await primeLaunchStorage(store)
