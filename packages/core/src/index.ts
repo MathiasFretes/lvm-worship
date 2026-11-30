@@ -49,6 +49,7 @@ export * from './setlists/copyName'
 export * from './setlists/setlistSummary'
 export * from './setlists/limits'
 export * from './setlists/offlineSetlists'
+export * from './setlists/arrangementVersions'
 
 // Live sessions: fresh code generation + row queries + Realtime subscription
 export * from './sessions/sessionCode'

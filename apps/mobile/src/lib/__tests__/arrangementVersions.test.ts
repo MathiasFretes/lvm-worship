@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from 'vitest'
+import { arrangementScope, arrangementSelectionCommand, arrangementSongInKey, createArrangementCatalog, parseArrangementSong, parseArrangementVersion, parseSelectedArrangement, selectArrangementVersion, transposeArrangementChord } from '@lavozmisionera/core/setlists/arrangementVersions'
+
+const scope = { userId: 'musician-a', churchId: '00000000-0000-4000-9400-000000000010', annexId: '00000000-0000-4000-9400-000000000011' }
+const id = '00000000-0000-4000-9400-000000000030', songId = '00000000-0000-4000-9400-000000000020'
+const record = { id, sourceSongId: songId, revision: 1, document: { name: 'Acústico', genre: 'Adoración', preparation: 'new', links: [{ label: 'Original', url: 'https://example.invalid/original' }], song: { songId, title: 'Original QA', key: 'G', arrangement: [2, 2, 1], sections: [1, 2, 3].map(n => ({ kind: 'verse', label: `Estrofa ${n}`, lines: [{ text: '😀 [texto literal] Cantamos', chords: [{ symbol: 'G/B', index: 3 }, { symbol: 'D/F#', index: 19 }] }] })) } } }
+const jsonResponse = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+describe('exact arrangement version selection', () => {
+  it('copies the chosen immutable version instead of following a mutable catalog row', () => {
+    const row = structuredClone(record), selected = selectArrangementVersion(row, scope)
+    row.revision = 2; row.document.name = 'Nueva'; row.document.song.sections[0].lines[0].text = 'Changed'
+    expect(selected.revision).toBe(1); expect(selected.name).toBe('Acústico')
+    expect(selected.snapshot.sections[0].lines[0].text).toBe('😀 [texto literal] Cantamos')
+    expect(selected.snapshot.arrangement).toEqual([2, 2, 1])
+    expect(parseSelectedArrangement(JSON.parse(JSON.stringify(selected)))).toEqual(selected)
+  })
+  it('retains independent keys and source snapshots for repeated occurrences', () => {
+    const selected = selectArrangementVersion(record, scope)
+    const first = arrangementSongInKey(selected.snapshot, 'G'), second = arrangementSongInKey(selected.snapshot, 'A')
+    expect(first.sections[0].lines[0].chords[0].symbol).toBe('G/B')
+    expect(second.sections[0].lines[0].chords.map(chord => chord.symbol)).toEqual(['A/C#', 'E/G#'])
+    expect(second.sections[0].lines[0].text).toBe('😀 [texto literal] Cantamos')
+    second.sections[0].lines[0].text = 'Different local occurrence'
+    expect(first.sections[0].lines[0].text).toBe('😀 [texto literal] Cantamos')
+    expect(selected.snapshot.key).toBe('G')
+  })
+  it.each([
+    ['Bb/D', 2, false, 'C/E'], ['C6/9', 2, false, 'D6/9'], ['C6/9/E', 2, false, 'D6/9/F#'],
+    ['F#m7/A', 1, true, 'Gm7/Bb'], ['N.C.', 2, false, 'N.C.'], ['A Dios cantamos', 2, false, 'A Dios cantamos'],
+  ])('matches the canonical Service spelling for %s', (symbol, steps, flats, expected) => {
+    expect(transposeArrangementChord(symbol as string, steps as number, flats as boolean)).toBe(expected)
+  })
+  it('requires an explicit version and valid key without changing major/minor mode', () => {
+    expect(() => arrangementSongInKey(record.document.song, 'Am')).toThrow('mode')
+    expect(() => arrangementSongInKey(record.document.song, 'unknown')).toThrow('mode')
+    expect(() => parseArrangementVersion({ ...record, revision: 0 }, scope)).toThrow()
+    expect(() => parseArrangementVersion({ ...record, annexId: 'other' }, scope)).toThrow()
+    expect(() => parseArrangementVersion({ ...record, sourceSongId: id }, scope)).toThrow()
+    expect(() => parseArrangementVersion({ ...record, document: { ...record.document, preparation: ['new'] } }, scope)).toThrow()
+    expect(() => arrangementScope({ ...scope, userId: '' })).toThrow()
+  })
+  it('rejects malformed offsets, links and snapshots without mutating the saved copy', () => {
+    const row = structuredClone(record); row.document.song.sections[0].lines[0].chords[0].index = 1
+    expect(() => parseArrangementVersion(row, scope)).toThrow()
+    row.document.song.sections[0].lines[0].chords[0].index = 999
+    expect(() => parseArrangementSong(row.document.song)).toThrow()
+    row.document.links[0].url = 'javascript:alert(1)'
+    expect(() => parseArrangementVersion(row, scope)).toThrow()
+    expect(() => parseSelectedArrangement({ ...selectArrangementVersion(record, scope), token: 'must-not-persist' })).toThrow()
+  })
+  it('constructs a recoverable command with caller-supplied UUID and exact version numbers', () => {
+    const selected = selectArrangementVersion(record, scope)
+    const input = { scope, serviceId: 'culto/uno', operationId: '00000000-0000-4000-9400-000000000099', revision: 0, serviceRevision: 4, selections: [{ version: selected, key: 'G' }, { version: selected, key: 'A' }] }
+    const command = arrangementSelectionCommand(input), restored = arrangementSelectionCommand(JSON.parse(JSON.stringify(input)))
+    expect(restored).toEqual(command)
+    expect(new Headers(command.init.headers).get('X-LVM-Account')).toBe('musician-a')
+    expect(JSON.parse(String(command.init.body))).toMatchObject({ p_service_id: 'culto/uno', p_operation_id: input.operationId, p_selections: [{ arrangementId: id, revision: 1, key: 'G' }, { arrangementId: id, revision: 1, key: 'A' }] })
+    expect(command.expectedSongs[1].sections[0].lines[0].chords[0].symbol).toBe('A/C#')
+    expect(() => arrangementSelectionCommand({ ...input, scope: { ...scope, annexId: id } })).toThrow()
+  })
+  it('scopes real catalog requests and rejects late responses after an account switch', async () => {
+    let active = true
+    const request = vi.fn(async () => jsonResponse([record]))
+    const repo = createArrangementCatalog({ scope, request, isActive: () => active })
+    expect(await repo.list()).toEqual([parseArrangementVersion(record, scope)])
+    const [path, init] = request.mock.calls[0] as unknown as [string, RequestInit]
+    expect(path).toBe('/api/data/rpc/list_song_arrangements')
+    expect(init.cache).toBe('no-store')
+    expect(JSON.parse(String(init.body))).toEqual({ p_church_id: scope.churchId, p_annex_id: scope.annexId })
+    request.mockImplementationOnce(async () => { active = false; return jsonResponse([record]) })
+    await expect(repo.versions(id)).rejects.toThrow('scope')
+  })
+  it('preserves permission/revision errors for the host rather than treating them as an empty catalog', async () => {
+    const repo = createArrangementCatalog({ scope, request: async () => jsonResponse({}, 403), isActive: () => true })
+    await expect(repo.list()).rejects.toMatchObject({ status: 403 })
+    const invalid = createArrangementCatalog({ scope, request: async () => jsonResponse([{ ...record, churchId: id }]), isActive: () => true })
+    await expect(invalid.list()).rejects.toThrow('Invalid')
+  })
+})
