@@ -49,7 +49,13 @@ export default function OfflineServicePage() {
     !params.get('annexId') &&
     !params.get('serviceId')
   )
-    return <PackageIndex key={userId} userId={userId} />
+    return (
+      <PackageIndex
+        key={userId}
+        userId={userId}
+        offlineAllowed={cachedOwner === userId}
+      />
+    )
   const scope = {
     userId,
     churchId: params.get('churchId'),
@@ -70,10 +76,11 @@ export default function OfflineServicePage() {
       key={packageKey(scope)}
       scope={scope}
       onlineAccount={session?.user?.id}
+      offlineAllowed={cachedOwner === userId}
     />
   )
 }
-function PackageIndex({ userId }) {
+function PackageIndex({ userId, offlineAllowed }) {
   const { t } = useTranslation('pages'),
     [rows, setRows] = useState([]),
     [error, setError] = useState(false)
@@ -90,13 +97,14 @@ function PackageIndex({ userId }) {
       active = false
     }
   }, [userId])
+  const visibleRows = offlineAllowed ? rows : []
   return (
     <PageContainer>
       <h1>{t('servicePack.title')}</h1>
       {error && <p role="alert">{t('servicePack.storageError')}</p>}
-      {!rows.length && !error && <p>{t('servicePack.empty')}</p>}
+      {!visibleRows.length && !error && <p>{t('servicePack.empty')}</p>}
       <ul>
-        {rows.map((content) => (
+        {visibleRows.map((content) => (
           <li key={packageKey(content.manifest.scope)}>
             <Link
               to={`/offline-service?${new URLSearchParams({ churchId: content.manifest.scope.churchId, annexId: content.manifest.scope.annexId, serviceId: content.manifest.scope.serviceId })}`}
@@ -111,7 +119,7 @@ function PackageIndex({ userId }) {
     </PageContainer>
   )
 }
-function ScopedPackage({ scope, onlineAccount }) {
+function ScopedPackage({ scope, onlineAccount, offlineAllowed }) {
   const { t } = useTranslation('pages'),
     [content, setContent] = useState(null),
     [error, setError] = useState(''),
@@ -122,6 +130,13 @@ function ScopedPackage({ scope, onlineAccount }) {
     authorization = useRef(null),
     account = useRef(onlineAccount)
   account.current = onlineAccount
+  useEffect(() => {
+    if (!offlineAllowed) {
+      running.current?.abort()
+      setContent(null)
+    }
+  }, [offlineAllowed])
+  const visibleContent = offlineAllowed ? content : null
   const base = `/api/churches/${scope.churchId}/annexes/${scope.annexId}/services/${encodeURIComponent(scope.serviceId)}/offline`
   async function request(hash, signal) {
     const response = await fetch(`${base}${hash ? `/${hash}` : ''}`, {
@@ -189,6 +204,14 @@ function ScopedPackage({ scope, onlineAccount }) {
       await waitForPackageCleanup(scope.userId)
       if (abort.signal.aborted || account.current !== scope.userId)
         throw Object.assign(new Error('Cancelled'), { name: 'AbortError' })
+      if (offlineOwner() !== scope.userId) {
+        setContent(null)
+        // A different tab may have signed out while this tab still has its old session.
+        const manifest = await request(null, abort.signal)
+        await verifyManifest(manifest, scope, packageHash)
+        if (abort.signal.aborted || account.current !== scope.userId)
+          throw Object.assign(new Error('Cancelled'), { name: 'AbortError' })
+      }
       grantOfflineAccess(scope.userId)
       const result = await servicePackages.prepare(scope, {
         generation: crypto.randomUUID(),
@@ -242,9 +265,12 @@ function ScopedPackage({ scope, onlineAccount }) {
   return (
     <PageContainer>
       <Link to="/offline-service">{t('servicePack.all')}</Link>
-      <h1>{content?.manifest.service.title || t('servicePack.title')}</h1>
+      <h1>
+        {visibleContent?.manifest.service.title || t('servicePack.title')}
+      </h1>
       <p>
-        {t('servicePack.annex')}: {content?.manifest.annexName || scope.annexId}
+        {t('servicePack.annex')}:{' '}
+        {visibleContent?.manifest.annexName || scope.annexId}
       </p>
       {error && <p role="alert">{t(`servicePack.${error}`)}</p>}
       {outdated && <p role="status">{t('servicePack.outdated')}</p>}
@@ -255,7 +281,7 @@ function ScopedPackage({ scope, onlineAccount }) {
         >
           {t('servicePack.download')}
         </Button>
-        {content && (
+        {visibleContent && (
           <Button
             onClick={() => {
               const blob = new Blob(
@@ -273,7 +299,7 @@ function ScopedPackage({ scope, onlineAccount }) {
             {t('servicePack.exportPresenter')}
           </Button>
         )}
-        {content && (
+        {visibleContent && (
           <Button
             disabled={!!progress}
             onClick={async () => {
@@ -303,8 +329,8 @@ function ScopedPackage({ scope, onlineAccount }) {
         </p>
       )}
       {!loaded && <p role="status">{t('servicePack.loading')}</p>}
-      {loaded && !content && <p>{t('servicePack.notSaved')}</p>}
-      {content && (
+      {loaded && !visibleContent && <p>{t('servicePack.notSaved')}</p>}
+      {visibleContent && (
         <>
           <p>
             {t('servicePack.saved', {

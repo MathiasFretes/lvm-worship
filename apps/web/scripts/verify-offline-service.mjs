@@ -376,10 +376,51 @@ try {
       'pending original draft',
     ),
   )
+  const otherTab = await context.newPage()
+  otherTab.on('pageerror', (e) => errors.push(e.message))
+  await otherTab.goto(url)
+  await expect(
+    otherTab.getByText('Bosquejo íntegro de QA revisión 2.', { exact: true }),
+  ).toBeVisible()
+  const indexTab = await context.newPage()
+  indexTab.on('pageerror', (e) => errors.push(e.message))
+  await indexTab.goto(`${origin}/offline-service`)
+  await expect(
+    indexTab.getByRole('link', { name: /Culto completo QA/ }),
+  ).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.getByRole('button', { name: nav.userMenu }).click()
   await page.getByRole('button', { name: nav.signOut, exact: true }).click()
   await expect.poll(async () => (await rows()).length).toBe(0)
+  await expect(
+    otherTab.getByText('Bosquejo íntegro de QA revisión 2.', { exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    otherTab.getByRole('button', {
+      name: 'Exportar Service 0.1 para Presenter',
+    }),
+  ).toHaveCount(0)
+  await expect(
+    indexTab.getByRole('link', { name: /Culto completo QA/ }),
+  ).toHaveCount(0)
+  await otherTab
+    .getByRole('button', { name: 'Descargar o reanudar paquete del culto' })
+    .click()
+  await expect(otherTab.getByRole('alert')).toContainText('No tenés acceso')
+  assert.equal(
+    await otherTab.evaluate(() =>
+      localStorage.getItem('lvm.offline-access.v1'),
+    ),
+    null,
+  )
+  await expect(
+    indexTab.getByRole('link', { name: /Culto completo QA/ }),
+  ).toHaveCount(0)
+  await otherTab.close()
+  await indexTab.close()
+  checks.push(
+    'Logout in another tab immediately hides the in-memory package, export and index links',
+  )
   assert.equal(
     await page.evaluate(() =>
       localStorage.getItem('lvm.worship.service-draft.v1:qa-journal'),

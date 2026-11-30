@@ -32,6 +32,10 @@ You can reopen the saved service after closing the browser without Internet. Cha
 
 The complete package depends on Service migration 013 and its compatible API. The candidate is not a production publication.
 
+Signing out in another tab also hides an already-open package and its export actions immediately, including its entry in the download index. A tab with an old in-memory session must obtain fresh server authorization before granting download access again.
+
+The integration order is Service PR #27, Worship PR #7 and then its stacked PR #8. This is an order for future review and authorized integration, not permission to merge or deploy. See [the November 30 review](evidence/offline-service-review-2026-11-30.md).
+
 ## Developer verification
 
 The regression suite covers cancellation before/during downloads, late replies, atomic preservation after errors, storage limits, account isolation, service-worker wait cleanup and the UI controls.
