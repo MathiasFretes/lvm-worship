@@ -37,6 +37,7 @@ type Options = {
   request(path: string, init: RequestInit): Promise<Response>
   uuid(): string
   isActive(): boolean
+  runExclusive?<T>(key: string, run: () => Promise<T>): Promise<T>
 }
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/
 const queues = new WeakMap<Storage, Map<string, Promise<unknown>>>()
@@ -130,7 +131,7 @@ export function createWorshipExchangeRepository(options: Options) {
   function serial<T>(run: () => Promise<T>): Promise<T> {
     let byKey = queues.get(options.storage)
     if (!byKey) { byKey = new Map(); queues.set(options.storage, byKey) }
-    const task = (byKey.get(key) || Promise.resolve()).then(run)
+    const task = (byKey.get(key) || Promise.resolve()).then(() => options.runExclusive ? options.runExclusive(key, run) : run())
     const settled = task.then(() => undefined, () => undefined)
     byKey.set(key, settled)
     void settled.then(() => { if (byKey?.get(key) === settled) byKey.delete(key) })

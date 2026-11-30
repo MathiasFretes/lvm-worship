@@ -35,6 +35,7 @@ import '../features/setlist/lvm-setlist.css'
 import SetActions from '../features/setlist/SetActions'
 import OfflineSetlists from '../features/setlist/OfflineSetlists'
 import ConnectedServiceEntry from '../features/setlist/ConnectedServiceEntry'
+import AnnexServiceWorkspace from '../features/setlist/AnnexServiceWorkspace'
 import { sameServicePlan } from '../features/setlist/serviceDrafts'
 import { downloadRehearsal } from '../features/setlist/offlineRehearsal'
 import { prepareOfflineShell } from '../features/setlist/offlineShell'
@@ -122,11 +123,17 @@ export default function SetlistWorkspaceRoute() {
   const { t } = useTranslation('common')
   const churchId = params.get('churchId')
   const serviceId = params.get('serviceId')
-  if (!id && (churchId || serviceId)) {
+  const annexId = params.get('annexId')
+  if (!id && (churchId || serviceId || annexId !== null)) {
+    if (['churchId', 'serviceId', 'annexId'].some(key => params.getAll(key).length > 1)) return <PageContainer><p role="alert">{t('pages:mixer.restoreError')}</p></PageContainer>
     if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(churchId || '') || !serviceId || serviceId.length > 200) return <PageContainer><p role="alert">{t('pages:mixer.restoreError')}</p></PageContainer>
     const userId = session?.user?.id || offlineOwner()
     if (!userId && loading) return <PageContainer><p role="status">{t('loading')}</p></PageContainer>
     if (!userId) return <Navigate to={`/login?redirect=${encodeURIComponent(`/setlist?${params}`)}`} replace />
+    if (annexId !== null) {
+      if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(annexId)) return <PageContainer><p role="alert">{t('pages:mixer.restoreError')}</p></PageContainer>
+      return <AnnexServiceWorkspace key={JSON.stringify([userId, churchId, serviceId, annexId])} userId={userId} churchId={churchId} serviceId={serviceId} annexId={annexId} />
+    }
     return <ConnectedServiceEntry key={JSON.stringify([userId, churchId, serviceId])} userId={userId} churchId={churchId} serviceId={serviceId}>
       {connected => <SetlistWorkspacePage key={connected.draftKey} connected={connected} />}
     </ConnectedServiceEntry>
