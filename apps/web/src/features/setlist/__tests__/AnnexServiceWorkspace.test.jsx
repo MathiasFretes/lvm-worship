@@ -97,3 +97,12 @@ it('retains the selection after storage failure and blocks writes when preparati
   await waitFor(() => expect(screen.queryByRole('button', { name: 'connectedArrangements.addVersion' })).toBeNull())
   expect(screen.getAllByRole('combobox')).toHaveLength(1)
 })
+
+it('explains missing cross-tab coordination instead of editing without a lock', async () => {
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
+  render(<AnnexServiceWorkspace {...props} />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('connectedArrangements.unsupported')
+  expect(screen.getByRole('button', { name: 'Canción común' })).toBeDisabled()
+  expect(fetcher).not.toHaveBeenCalled()
+  expect(localStorage.length).toBe(0)
+})

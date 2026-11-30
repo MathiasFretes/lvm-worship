@@ -13,10 +13,10 @@ import './annex-service-workspace.css'
 const storage = { getItem: async key => localStorage.getItem(key), setItem: async (key, value) => localStorage.setItem(key, value) }
 const mainBranch = '00000000-0000-4000-8000-000000000000'
 const request = (path, init) => fetch(path, { ...init, credentials: 'same-origin' })
-const message = failure => failure?.status === 401 || failure?.status === 403 || failure?.status === 404
+const message = failure => failure?.status === 501 ? 'connectedArrangements.unsupported' : failure?.status === 401 || failure?.status === 403 || failure?.status === 404
   ? 'connectedArrangements.noAccess' : failure?.status === 409 ? 'connectedArrangements.conflict' : 'connectedArrangements.failure'
 const runExclusive = (key, run) => {
-  if (!navigator.locks) return Promise.reject(new Error('This browser cannot coordinate offline drafts safely'))
+  if (!navigator.locks) return Promise.reject(Object.assign(new Error('This browser cannot coordinate offline drafts safely'), { status: 501 }))
   return navigator.locks.request(key, run)
 }
 
@@ -154,6 +154,7 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
       {state?.pending && <Button disabled={busy} onClick={async () => { const repo = repository.current; try { adopt(repo, await repo.cancelPending()); setError('') } catch (failure) { setError(message(failure)) } }}>{t('connectedArrangements.cancel')}</Button>}
       <Button disabled={!entries.length} onClick={download}>{t('connectedArrangements.export')}</Button>
       <a href={`/service/services/${encodeURIComponent(serviceId)}?churchId=${encodeURIComponent(churchId)}`}>{t('connectedArrangements.return')}</a>
+      <a href={`/setlist?churchId=${encodeURIComponent(churchId)}&serviceId=${encodeURIComponent(serviceId)}`}>{t('connectedArrangements.previous')}</a>
     </Toolbar>
     <p role="status">{t(state?.conflict ? 'connectedArrangements.conflict' : state?.pending ? 'connectedArrangements.pending' : state && state.generation > state.savedGeneration ? 'connectedArrangements.local' : 'connectedArrangements.ready')}</p>
     <div className="lvm-annex-workspace__columns">

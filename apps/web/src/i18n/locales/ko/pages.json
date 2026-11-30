@@ -1,5 +1,7 @@
 {
   "connectedArrangements": {
+    "unsupported": "This browser cannot coordinate drafts across tabs. Open LVM over HTTPS in an up-to-date browser. No changes were sent.",
+    "previous": "Open previous drafts",
     "title": "Prepare a service",
     "scope": "Prepare this service repertoire. Chosen versions and edits are kept on this device.",
     "refresh": "Refresh Service context",

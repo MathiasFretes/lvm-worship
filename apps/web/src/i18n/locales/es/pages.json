@@ -1,5 +1,7 @@
 {
   "connectedArrangements": {
+    "unsupported": "Este navegador no permite coordinar los borradores entre pestañas. Abrí LVM por HTTPS en un navegador actualizado. No se envió ningún cambio.",
+    "previous": "Abrir borradores anteriores",
     "title": "Preparar un culto",
     "scope": "Prepará el repertorio de este culto. Las versiones elegidas y los cambios se conservan en este dispositivo.",
     "refresh": "Actualizar contexto de Service",
