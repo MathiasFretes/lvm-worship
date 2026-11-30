@@ -1,5 +1,7 @@
 # Preparación Web de arreglos por anexo — candidato
 
+Actualización posterior: el [gate conjunto de navegador/API/PostgreSQL](worship-web-postgres-2026-11-30.md) fue aprobado. Los pendientes indicados en este informe corresponden a su candidato anterior; los límites de reinicio completo del navegador, Expo físico y paridad siguen vigentes.
+
 Implementación: `a3a494859579dae534bb24d65b86b5f521b79c56`. Ajustes de mensajes y acceso a borradores anteriores: `57c72c82a`.
 
 ## Comportamiento
