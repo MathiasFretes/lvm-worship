@@ -1,5 +1,7 @@
 {
   "connectedArrangements": {
+    "prepareOffline": "Preparar sin conexión",
+    "offlineReady": "Esta pantalla y tu repertorio están preparados para reabrirse sin conexión en este navegador.",
     "unsupported": "Este navegador no permite coordinar los borradores entre pestañas. Abrí LVM por HTTPS en un navegador actualizado. No se envió ningún cambio.",
     "previous": "Abrir borradores anteriores",
     "title": "Preparar un culto",

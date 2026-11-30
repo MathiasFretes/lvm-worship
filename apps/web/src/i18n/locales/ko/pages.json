@@ -1,5 +1,7 @@
 {
   "connectedArrangements": {
+    "prepareOffline": "Prepare for offline use",
+    "offlineReady": "This screen and your repertoire are ready to reopen offline in this browser.",
     "unsupported": "This browser cannot coordinate drafts across tabs. Open LVM over HTTPS in an up-to-date browser. No changes were sent.",
     "previous": "Open previous drafts",
     "title": "Prepare a service",

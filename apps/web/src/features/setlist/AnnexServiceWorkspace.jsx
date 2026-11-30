@@ -8,6 +8,8 @@ import PageContainer from '../../components/layout/PageContainer'
 import KeySelector from '../../components/KeySelector'
 import { useSongs } from '../../hooks/useSongs'
 import { useAuth } from '../../hooks/useAuth'
+import { prepareOfflineShell } from './offlineShell'
+import { grantOfflineAccess } from '../../utils/setlists/offlineAccess'
 import './annex-service-workspace.css'
 
 const storage = { getItem: async key => localStorage.getItem(key), setItem: async (key, value) => localStorage.setItem(key, value) }
@@ -32,6 +34,8 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [preparing, setPreparing] = useState(false)
+  const [offlineReady, setOfflineReady] = useState(false)
   const [query, setQuery] = useState('')
   const [arrangements, setArrangements] = useState(null)
   const [versions, setVersions] = useState(null)
@@ -95,6 +99,20 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
     try { adopt(repo, await repo.refresh()) } catch (failure) { if (repository.current === repo) setError(message(failure)) }
     finally { if (repository.current === repo) setBusy(false) }
   }
+  async function prepareOffline() {
+    const repo = repository.current
+    if (!repo || preparing || session?.user?.id !== userId) return
+    setPreparing(true); setError('')
+    try {
+      const saved = await repo.read()
+      if (!saved.draft) throw new Error('The service is not available yet')
+      await prepareOfflineShell()
+      if (repository.current !== repo || actor.current !== userId) return
+      grantOfflineAccess(userId)
+      setOfflineReady(true)
+    } catch (failure) { if (repository.current === repo) setError(message(failure)) }
+    finally { if (repository.current === repo) setPreparing(false) }
+  }
   function arrangementCatalog(repo) {
     return createArrangementCatalog({ scope, serviceId, request, isActive: () => repository.current === repo && actor.current === userId })
   }
@@ -153,10 +171,12 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
       <Button disabled={busy || !canEdit || !entries.length || !!state?.conflict} onClick={() => void send(repository.current, true)}>{t(state?.pending ? 'connectedArrangements.retry' : 'connectedArrangements.send')}</Button>
       {state?.pending && <Button disabled={busy} onClick={async () => { const repo = repository.current; try { adopt(repo, await repo.cancelPending()); setError('') } catch (failure) { setError(message(failure)) } }}>{t('connectedArrangements.cancel')}</Button>}
       <Button disabled={!entries.length} onClick={download}>{t('connectedArrangements.export')}</Button>
+      <Button disabled={preparing || !state?.draft || session?.user?.id !== userId} onClick={() => void prepareOffline()}>{t(preparing ? 'common:loading' : 'connectedArrangements.prepareOffline')}</Button>
       <a href={`/service/services/${encodeURIComponent(serviceId)}?churchId=${encodeURIComponent(churchId)}`}>{t('connectedArrangements.return')}</a>
       <a href={`/setlist?churchId=${encodeURIComponent(churchId)}&serviceId=${encodeURIComponent(serviceId)}`}>{t('connectedArrangements.previous')}</a>
     </Toolbar>
     <p role="status">{t(state?.conflict ? 'connectedArrangements.conflict' : state?.pending ? 'connectedArrangements.pending' : state && state.generation > state.savedGeneration ? 'connectedArrangements.local' : 'connectedArrangements.ready')}</p>
+    {offlineReady && <p role="status">{t('connectedArrangements.offlineReady')}</p>}
     <div className="lvm-annex-workspace__columns">
       <Card as="section"><h2>{t('connectedArrangements.repertoire')}</h2>
         {!entries.length && <p>{t('connectedArrangements.empty')}</p>}
