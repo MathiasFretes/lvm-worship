@@ -1,6 +1,23 @@
 {
   "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
   "service": {
+    "arrangements": {
+      "title": "Arreglos de este anexo",
+      "hint": "Elegí una versión exacta. Tu selección se conserva sin conexión; consultar otras versiones requiere conexión.",
+      "search": "Buscar canción, arreglo o género",
+      "back": "Volver a los arreglos",
+      "empty": "No hay arreglos o versiones disponibles en este anexo.",
+      "noResults": "No hay arreglos que coincidan con la búsqueda.",
+      "version": "{{name}} · versión {{revision}}",
+      "new": "Nueva",
+      "rehearsed": "Ensayada",
+      "assembled": "Ensamblada",
+      "preview": "Vista previa de la versión",
+      "previewHint": "Vista previa breve. Se agrega al culto el contenido musical completo.",
+      "add": "Agregar esta versión",
+      "loadError": "No se pudieron cargar los arreglos. Revisá la conexión y reintentá.",
+      "scopeChanged": "Este culto pertenece ahora a otro anexo. Conservá tu borrador y abrí un nuevo enlace de preparación desde Service."
+    },
     "connected": {
       "send": "Enviar a revisión",
       "refresh": "Actualizar contexto de Service",

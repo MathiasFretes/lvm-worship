@@ -3,6 +3,7 @@ import { createWorshipExchangeRepository, type WorshipScope } from '@lavozmision
 import { getCurrentUserSnapshot } from './currentUser'
 import { deviceApiRequest, usesVpsBackend } from './supabase'
 import { uuidv4 } from './uuid'
+import { createArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementVersions'
 
 /** The connected editor must dispose this repository when changing scope. */
 export function openConnectedWorship(scope: WorshipScope) {
@@ -13,5 +14,14 @@ export function openConnectedWorship(scope: WorshipScope) {
     request: deviceApiRequest,
     uuid: uuidv4,
     isActive: () => getCurrentUserSnapshot().user?.id === scope.userId,
+  })
+}
+
+export function openServiceArrangementCatalog(scope: WorshipScope, isActive: () => boolean) {
+  if (!usesVpsBackend || !scope.annexId) throw new Error('A Service annex is required')
+  return createArrangementCatalog({
+    scope: { userId: scope.userId, churchId: scope.churchId, annexId: scope.annexId }, serviceId: scope.serviceId,
+    request: deviceApiRequest,
+    isActive: () => isActive() && getCurrentUserSnapshot().user?.id === scope.userId,
   })
 }

@@ -99,6 +99,7 @@ export function createWorshipExchangeRepository(options: Options) {
   }
   function validateExchange(value: WorshipExchange): WorshipExchange {
     sameContext(value.context)
+    if (scope.annexId && value.annexId !== scope.annexId) throw error('Service annex changed', 409)
     if (!Number.isSafeInteger(value.revision) || value.revision < 0 || !Number.isSafeInteger(value.serviceRevision) || value.serviceRevision < 1 || typeof value.canPrepare !== 'boolean') throw error('Invalid Worship exchange')
     return value
   }
@@ -199,7 +200,7 @@ export function createWorshipExchangeRepository(options: Options) {
         active()
         if (!response.ok) throw error(`Worship provenance API ${response.status}`, response.status)
         if (!Array.isArray(rows) || rows.length > entries.length) throw error('Invalid Worship provenance')
-        const catalog = createArrangementCatalog({ scope: { userId: scope.userId, churchId: scope.churchId, annexId: scope.annexId }, request: options.request, isActive: () => !disposed && options.isActive() })
+        const catalog = createArrangementCatalog({ scope: { userId: scope.userId, churchId: scope.churchId, annexId: scope.annexId }, serviceId: scope.serviceId, request: options.request, isActive: () => !disposed && options.isActive() })
         const seen = new Set<number>()
         const versions = new Map<string, Awaited<ReturnType<typeof catalog.versions>>>()
         for (const row of rows) {

@@ -8,7 +8,7 @@ const entryId = '00000000-0000-4000-8000-000000000013'
 const otherId = '00000000-0000-4000-8000-000000000014'
 const scope = { userId: 'musician', churchId, serviceId: 'culto/uno', branchId }
 const context = { schemaVersion: '0.1' as const, serviceId: scope.serviceId, title: 'Culto', startsAt: '2026-11-22T20:00:00-03:00', setlistId: 'set-1', name: 'Ensayo' }
-const exchange = { context, revision: 0, serviceRevision: 1, canPrepare: true, plan: null }
+const exchange = { context, revision: 0, serviceRevision: 1, canPrepare: true, plan: null, annexId: '00000000-0000-4000-8000-000000000015' }
 const song = { id: 'alba', title: 'Alba', originalKey: 'D', chordpro_content: '{key:D}\n[D]Sale el sol 😀 [A]hoy' }
 const add = (draft: ConnectedWorshipDraft): ConnectedWorshipDraft => ({ ...draft, entries: [...draft.entries, { id: draft.entries.length ? otherId : entryId, song, toKey: draft.entries.length ? 'G' : 'E' }] })
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -41,7 +41,10 @@ function setup() {
     return response(exchange)
   })
   const options = { scope, storage, request: (path: string, init: RequestInit) => request(path, init), uuid: () => `00000000-0000-4000-8000-${String(sequence++).padStart(12, '0')}`, isActive: () => active }
-  const open = (nextScope: typeof scope & { annexId?: string } = scope) => createWorshipExchangeRepository({ ...options, scope: nextScope })
+  const open = (nextScope: typeof scope & { annexId?: string } = scope) => createWorshipExchangeRepository({ ...options, scope: nextScope,
+    request: (path: string, init: RequestInit) => path === '/api/data/rpc/get_service_offline_settings'
+      ? Promise.resolve(response({ church_id: nextScope.churchId, service_id: nextScope.serviceId, annex_id: nextScope.annexId })) : options.request(path, init),
+  })
   return { open, request, values, storage, disconnect: () => { offline = true }, reconnect: () => { offline = false }, switchAccount: () => { active = false }, failStorage: () => { writeError = true } }
 }
 
@@ -347,4 +350,12 @@ it('keeps literal unversioned server snapshots without inventing arrangement pro
   expect(restored.draft!.entries[0].arrangement).toBeUndefined()
   expect(restored.draft!.entries[0].snapshot).toEqual(plan.songs[0])
   expect((await repo.queue()).pending!.input.plan).toEqual(plan)
+})
+
+it('rejects a server context from another annex before adopting or persisting it', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  app.request.mockResolvedValueOnce(response({ ...exchange, annexId: otherId }))
+  await expect(repo.refresh()).rejects.toMatchObject({ status: 409 })
+  expect((await repo.read()).exchange).toBeNull()
+  expect((await repo.read()).draft).toBeNull()
 })

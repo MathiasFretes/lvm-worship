@@ -15,6 +15,11 @@ it('preserves the existing file route and binds connected routes to the authenti
   expect(() => connectedWorshipRoute('musician', { churchId: [churchId, churchId], serviceId: 'culto' })).toThrow()
   expect(() => connectedWorshipRoute('musician', { churchId, serviceId: '' })).toThrow()
   expect(() => connectedWorshipRoute('musician', { churchId })).toThrow()
+  const annexId = '00000000-0000-4000-8000-000000000012'
+  expect(connectedWorshipRoute('musician', { ...params, annexId })).toMatchObject({ annexId })
+  expect(() => connectedWorshipRoute('musician', { ...params, annexId: [annexId] })).toThrow()
+  expect(() => connectedWorshipRoute('musician', { ...params, annexId: '' })).toThrow()
+  expect(() => connectedWorshipRoute('musician', { annexId })).toThrow()
 })
 
 it('opens a connected preparation link without treating service as a shared song slug', () => {

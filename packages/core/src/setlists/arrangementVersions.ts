@@ -93,12 +93,26 @@ export function arrangementSongInKey(value: unknown, target?: string | null): Ar
 }
 
 /** Read-only catalog transport. Selected snapshots live in the existing draft journal. */
-export function createArrangementCatalog(options: { scope: ArrangementScope; request(path: string, init: RequestInit): Promise<Response>; isActive(): boolean }) {
+export function createArrangementCatalog(options: { scope: ArrangementScope; serviceId?: string; request(path: string, init: RequestInit): Promise<Response>; isActive(): boolean }) {
   const scope = Object.freeze(arrangementScope(options.scope))
+  if (options.serviceId !== undefined && !text(options.serviceId, 200)) return invalid()
   const active = () => { if (!options.isActive()) throw new Error('Arrangement scope is no longer active') }
+  async function checkService() {
+    if (!options.serviceId) return
+    const response = await options.request('/api/data/rpc/get_service_offline_settings', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-LVM-Account': scope.userId },
+      body: JSON.stringify({ p_church_id: scope.churchId, p_service_id: options.serviceId }),
+    })
+    const binding = await response.json()
+    active()
+    if (!response.ok) throw Object.assign(new Error('Service annex is unavailable'), { status: response.status })
+    if (!binding || binding.church_id !== scope.churchId || binding.service_id !== options.serviceId || binding.annex_id !== scope.annexId) throw Object.assign(new Error('Service annex changed'), { status: 409 })
+  }
   async function load(name: string, id?: string) {
     active()
     if (id !== undefined && !uuid.test(id)) return invalid()
+    await checkService()
+    active()
     const response = await options.request(`/api/data/rpc/${name}`, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-LVM-Account': scope.userId }, body: JSON.stringify({ p_church_id: scope.churchId, p_annex_id: scope.annexId, ...(id ? { p_arrangement_id: id } : {}) }) })
     active()
     if (!response.ok) throw Object.assign(new Error('Arrangement catalog is unavailable'), { status: response.status })

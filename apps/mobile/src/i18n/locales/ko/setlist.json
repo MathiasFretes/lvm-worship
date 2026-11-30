@@ -1,6 +1,23 @@
 {
   "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
   "service": {
+    "arrangements": {
+      "title": "Arrangements for this annex",
+      "hint": "Choose an exact version. Your selection stays available offline; browsing other versions requires a connection.",
+      "search": "Search song, arrangement or genre",
+      "back": "Back to arrangements",
+      "empty": "No arrangements or versions are available in this annex.",
+      "noResults": "No arrangements match your search.",
+      "version": "{{name}} · version {{revision}}",
+      "new": "New",
+      "rehearsed": "Rehearsed",
+      "assembled": "Ready together",
+      "preview": "Version preview",
+      "previewHint": "Brief preview. The complete musical snapshot is added to the service.",
+      "add": "Add this version",
+      "loadError": "Could not load the arrangements. Check your connection and try again.",
+      "scopeChanged": "This service belongs to a different annex now. Keep your draft and open a new preparation link from Service."
+    },
     "connected": {
       "send": "Send for review",
       "refresh": "Update Service context",

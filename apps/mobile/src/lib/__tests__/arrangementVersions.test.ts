@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { arrangementScope, arrangementSelectionCommand, arrangementSongInKey, createArrangementCatalog, parseArrangementSong, parseArrangementVersion, parseSelectedArrangement, selectArrangementVersion, transposeArrangementChord } from '@lavozmisionera/core/setlists/arrangementVersions'
+import { arrangementVersionEntry, filterArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementPicker'
 
 const scope = { userId: 'musician-a', churchId: '00000000-0000-4000-9400-000000000010', annexId: '00000000-0000-4000-9400-000000000011' }
 const id = '00000000-0000-4000-9400-000000000030', songId = '00000000-0000-4000-9400-000000000020'
@@ -89,5 +90,37 @@ describe('exact arrangement version selection', () => {
     await expect(repo.list()).rejects.toMatchObject({ status: 403 })
     const invalid = createArrangementCatalog({ scope, request: async () => jsonResponse([{ ...record, churchId: id }]), isActive: () => true })
     await expect(invalid.list()).rejects.toThrow('Invalid')
+  })
+  it('checks the service binding before showing versions from the annex in a preparation link', async () => {
+    const request = vi.fn(async (path: string) => path.endsWith('get_service_offline_settings')
+      ? jsonResponse({ church_id: scope.churchId, service_id: 'culto/uno', annex_id: scope.annexId }) : jsonResponse([record]))
+    const repo = createArrangementCatalog({ scope, serviceId: 'culto/uno', request, isActive: () => true })
+    expect(await repo.list()).toHaveLength(1)
+    expect(request.mock.calls.map(call => call[0])).toEqual(['/api/data/rpc/get_service_offline_settings', '/api/data/rpc/list_song_arrangements'])
+    request.mockImplementationOnce(async () => jsonResponse({ church_id: scope.churchId, service_id: 'culto/uno', annex_id: id }))
+    await expect(repo.versions(id)).rejects.toMatchObject({ status: 409 })
+    expect(request).toHaveBeenCalledTimes(3)
+  })
+  it('does not browse an annex after permission revocation or an account switch during the binding check', async () => {
+    const request = vi.fn(async () => jsonResponse({}, 403))
+    const denied = createArrangementCatalog({ scope, serviceId: 'culto/uno', request, isActive: () => true })
+    await expect(denied.list()).rejects.toMatchObject({ status: 403 })
+    expect(request).toHaveBeenCalledTimes(1)
+    let active = true
+    request.mockImplementationOnce(async () => { active = false; return jsonResponse({ church_id: scope.churchId, service_id: 'culto/uno', annex_id: scope.annexId }) })
+    const switched = createArrangementCatalog({ scope, serviceId: 'culto/uno', request, isActive: () => active })
+    await expect(switched.list()).rejects.toThrow('scope')
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+  it('builds independent occurrences of an explicitly chosen version and searches without accent sensitivity', () => {
+    const row = parseArrangementVersion(record, scope)
+    const first = arrangementVersionEntry(row, scope, id), second = arrangementVersionEntry(row, scope, songId)
+    row.document.song.sections[0].lines[0].text = 'Changed catalog'
+    expect(first.arrangement!.snapshot.sections[0].lines[0].text).toBe('😀 [texto literal] Cantamos')
+    expect(first.id).not.toBe(second.id)
+    expect(filterArrangementCatalog([row], 'acustico adoracion')).toEqual([row])
+    expect(filterArrangementCatalog([row], 'acustico', 'rehearsed')).toEqual([])
+    expect(filterArrangementCatalog([row], 'missing')).toEqual([])
+    expect(() => arrangementVersionEntry(row, scope, 'invalid')).toThrow('occurrence')
   })
 })
