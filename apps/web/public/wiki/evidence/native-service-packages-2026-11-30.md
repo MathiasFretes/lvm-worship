@@ -21,3 +21,12 @@ ADB did not detect a device during preparation. The owner subsequently chose to 
 ## Required next gate
 
 Use an isolated HTTPS API/PostgreSQL environment with native authentication explicitly enabled only there. Download a complete assigned service, cancel and resume, restart without network, read chords/outlines/chapters, change account/annex and verify no previous-scope content, reconnect for a real permission revocation and share the exact Service 0.1 export. Exercise full storage errors before claiming durable saves. Preserve the device/build SHA and checksums.
+
+## Frozen candidate
+
+Source commit: `995442638` on `claude/native-service-packages-20261130` (not merged). The final serial exports include the account-change guard and the current localized labels. SHA-256 of the Hermes bundles:
+
+- Android: `c3853880c2546bc17def0a90d242ad6ddf81d107641c8fd8460aade7bbcd2cb5`.
+- iOS: `13f47096664f30e9ae1f8a284c9ca7cea60a2131d7f149f1afb8b4dbf0627e57`.
+
+The Web regression suite also passed (594 tests across 100 files), followed by a successful preview build. Exports are bundle validation, not APK/IPA installation evidence. The physical test remains explicitly deferred by the owner.
