@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "realBrowser": true,
+  "backend": "fixture only",
+  "twoTabEditsPreserved": true,
+  "restoredKeys": [
+    "G",
+    "A",
+    "G"
+  ],
+  "productionAccess": false
+}
