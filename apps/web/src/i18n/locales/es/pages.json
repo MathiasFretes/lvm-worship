@@ -291,6 +291,7 @@
   },
   "songs": {
     "filters": {
+      "author": "Autor o artista",
       "title": "Filtros musicales",
       "key": "Tonalidad",
       "anyKey": "Cualquier tonalidad",

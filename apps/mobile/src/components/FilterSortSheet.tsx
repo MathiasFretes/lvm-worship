@@ -136,6 +136,11 @@ function FilterSortContent({
         </Card>
 
         {musicFilters && onMusicFilters && <View style={{ gap: t.spacing.sm, marginTop: t.spacing.lg }}>
+          <Text style={{ ...t.typography.rowTitle, color: t.colors.ink }}>{tx('filterSheet.music.author')}</Text>
+          <TextInput accessibilityLabel={tx('filterSheet.music.author')} value={musicFilters.author || ''}
+            onChangeText={author => onMusicFilters({ ...musicFilters, author })} autoCorrect={false}
+            style={{ color: t.colors.ink, minHeight: 44, borderWidth: 1, borderColor: t.colors.border,
+              borderRadius: t.radii.md, paddingHorizontal: t.spacing.sm }} />
           <Text style={{ ...t.typography.rowTitle, color: t.colors.ink }}>{tx('filterSheet.music.key')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }}>
             {['', ...availableKeys].map(key => <Chip key={key} label={key || tx('filterSheet.music.anyKey')}

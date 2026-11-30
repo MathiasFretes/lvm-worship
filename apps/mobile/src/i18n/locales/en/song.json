@@ -20,6 +20,7 @@
   },
   "filterSheet": {
     "music": {
+      "author": "Author or artist",
       "title": "Musical filters",
       "key": "Key",
       "anyKey": "Any key",

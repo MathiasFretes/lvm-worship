@@ -291,6 +291,7 @@
   },
   "songs": {
     "filters": {
+      "author": "Author or artist",
       "title": "음악 필터",
       "key": "조성",
       "anyKey": "모든 조성",

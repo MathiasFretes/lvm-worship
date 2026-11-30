@@ -21,6 +21,7 @@
   },
   "filterSheet": {
     "music": {
+      "author": "Author or artist",
       "title": "Müzik filtreleri",
       "key": "Ton",
       "anyKey": "Tüm tonlar",

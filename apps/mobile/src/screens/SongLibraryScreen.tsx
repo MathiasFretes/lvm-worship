@@ -103,7 +103,7 @@ export default function SongLibraryScreen() {
     ? sections.map((section) => section.letter).filter((letter): letter is string => Boolean(letter))
     : []), [azEnabled, sections])
   const filtersActive = sortKey !== 'title' || sortDir !== 'asc' || tags.size > 0 ||
-    !!musicFilters.key || !!musicFilters.minBpm || !!musicFilters.maxBpm || musicFilters.source !== 'all'
+    !!musicFilters.author?.trim() || !!musicFilters.key || !!musicFilters.minBpm || !!musicFilters.maxBpm || musicFilters.source !== 'all'
 
   function openSong(song: Song) {
     router.push({

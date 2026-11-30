@@ -291,6 +291,7 @@
   },
   "songs": {
     "filters": {
+      "author": "Author or artist",
       "title": "Musical filters",
       "key": "Key",
       "anyKey": "Any key",
