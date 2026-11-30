@@ -2,6 +2,7 @@ import React from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AnnexServiceWorkspace from '../AnnexServiceWorkspace'
+import { serviceScope } from '../serviceDrafts'
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key, args = {}) => `${key}${args.revision ? ` ${args.revision}` : ''}${args.title ? ` ${args.title}` : ''}` }) }))
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ session: { user: { id: 'account-a' } } }) }))
 vi.mock('../../../hooks/useSongs', () => ({ useSongs: () => ({ songs: [{ id: 'plain-song', title: 'Canción común', originalKey: 'G', chordpro_content: '[G]Cantamos [D]juntos' }], loading: false }) }))
@@ -114,5 +115,41 @@ it('explicitly prepares offline access only after the scoped draft can be read',
   click('connectedArrangements.prepareOffline')
   await screen.findByText('connectedArrangements.offlineReady')
   expect(JSON.parse(localStorage.getItem('lvm.offline-access.v1'))).toEqual({ version: 1, ownerId: props.userId })
+  expect(writes).toHaveLength(0)
+})
+
+it('previews and explicitly copies an older draft without changing its original or sending it', async () => {
+  const key = serviceScope(props.userId, churchId, props.serviceId).prefix + '00000000-0000-4000-8000-000000000099'
+  const raw = JSON.stringify({ name: 'Ensayo anterior', entries: [{ songId: 'old-song', toKey: 'A', notes: 'Entrar suave', sourceSong: { id: 'old-song', title: 'Canción anterior', originalKey: 'G', chordpro_content: '[G/B]Cantamos juntos' } }] })
+  localStorage.setItem(key, raw)
+  render(<AnnexServiceWorkspace {...props} />)
+  await screen.findByText('Culto de prueba')
+  click('Canción común')
+  await waitFor(() => expect(screen.getByRole('combobox')).toBeInTheDocument())
+  click('connectedArrangements.recover')
+  click('Ensayo anterior · 1')
+  expect(screen.getByText('Entrar suave')).toBeInTheDocument()
+  expect(screen.getByRole('combobox')).toHaveValue('G')
+  click('connectedArrangements.recoveryCopy')
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'connectedArrangements.recoveryCopy' })).toBeNull())
+  expect(screen.getByRole('combobox')).toHaveValue('A')
+  expect(screen.getByText('Canción anterior')).toBeInTheDocument()
+  expect(screen.getByText('Entrar suave')).toBeInTheDocument()
+  expect(localStorage.getItem(key)).toBe(raw)
+  expect(writes).toHaveLength(0)
+})
+
+it('rejects a recovery confirmation if another local edit happened after the preview', async () => {
+  const key = serviceScope(props.userId, churchId, props.serviceId).prefix + '00000000-0000-4000-8000-000000000099'
+  localStorage.setItem(key, JSON.stringify({ name: 'Ensayo anterior', entries: [{ songId: 'old-song', sourceSong: { id: 'old-song', title: 'Anterior', originalKey: 'G', chordpro_content: '[G]Cantamos' } }] }))
+  render(<AnnexServiceWorkspace {...props} />)
+  await screen.findByText('Culto de prueba')
+  click('connectedArrangements.recover'); click('Ensayo anterior · 1')
+  click('Canción común')
+  await waitFor(() => expect(screen.getByRole('combobox')).toBeInTheDocument())
+  click('connectedArrangements.recoveryCopy')
+  await screen.findByRole('alert')
+  expect(screen.getByRole('combobox')).toHaveValue('G')
+  expect(screen.queryByText('Anterior', { selector: 'strong' })).toBeNull()
   expect(writes).toHaveLength(0)
 })

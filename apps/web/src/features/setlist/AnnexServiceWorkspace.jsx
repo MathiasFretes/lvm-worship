@@ -10,6 +10,8 @@ import { useSongs } from '../../hooks/useSongs'
 import { useAuth } from '../../hooks/useAuth'
 import { prepareOfflineShell } from './offlineShell'
 import { grantOfflineAccess } from '../../utils/setlists/offlineAccess'
+import { listServiceDrafts, serviceScope } from './serviceDrafts'
+import { previewServiceDraft, confirmServiceDraftPreview } from './recoverServiceDraft'
 import './annex-service-workspace.css'
 
 const storage = { getItem: async key => localStorage.getItem(key), setItem: async (key, value) => localStorage.setItem(key, value) }
@@ -36,6 +38,9 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
   const [loading, setLoading] = useState(true)
   const [preparing, setPreparing] = useState(false)
   const [offlineReady, setOfflineReady] = useState(false)
+  const [previousDrafts, setPreviousDrafts] = useState(null)
+  const [recovery, setRecovery] = useState(null)
+  const [recovering, setRecovering] = useState(false)
   const [query, setQuery] = useState('')
   const [arrangements, setArrangements] = useState(null)
   const [versions, setVersions] = useState(null)
@@ -157,6 +162,31 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
       const a = document.createElement('a'); a.href = url; a.download = 'WorshipPlan.json'; a.click(); URL.revokeObjectURL(url)
     } catch (failure) { setError(message(failure)) }
   }
+  function listPrevious() {
+    try {
+      setPreviousDrafts(listServiceDrafts(localStorage, serviceScope(userId, churchId, serviceId)))
+      setRecovery(null); setError('')
+    } catch { setError('connectedArrangements.failure') }
+  }
+  function previewPrevious(key) {
+    try {
+      if (!state?.draft || state.pending) throw new Error('Resolve the pending operation first')
+      const preview = previewServiceDraft(localStorage, scope, key, state.draft.context)
+      setRecovery({ preview, generation: state.generation }); setError('')
+    } catch (failure) { setRecovery(null); setError(`connectedArrangements.${failure.recoveryKey || 'failure'}`) }
+  }
+  async function recoverPrevious() {
+    const repo = repository.current
+    if (!repo || !recovery || recovering) return
+    setRecovering(true); setError('')
+    try {
+      const entries = confirmServiceDraftPreview(localStorage, recovery.preview, scope, state.draft.context)
+      const next = await repo.replaceEntries(entries, recovery.generation)
+      if (repository.current !== repo) return
+      adopt(repo, next); setRecovery(null); setPreviousDrafts(null)
+    } catch (failure) { if (repository.current === repo) setError(failure.recoveryKey ? `connectedArrangements.${failure.recoveryKey}` : message(failure)) }
+    finally { if (repository.current === repo) setRecovering(false) }
+  }
   const canEdit = !!state?.exchange?.canPrepare
   const entries = state?.draft?.entries || []
   const songs = catalog.songs.filter(song => `${song.title} ${(song.authors || []).join(' ')}`.toLowerCase().includes(query.toLowerCase())).slice(0, 50)
@@ -174,14 +204,29 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
       <Button disabled={preparing || !state?.draft || session?.user?.id !== userId} onClick={() => void prepareOffline()}>{t(preparing ? 'common:loading' : 'connectedArrangements.prepareOffline')}</Button>
       <a href={`/service/services/${encodeURIComponent(serviceId)}?churchId=${encodeURIComponent(churchId)}`}>{t('connectedArrangements.return')}</a>
       <a href={`/setlist?churchId=${encodeURIComponent(churchId)}&serviceId=${encodeURIComponent(serviceId)}`}>{t('connectedArrangements.previous')}</a>
+      <Button disabled={!canEdit || !!state?.pending || recovering} onClick={listPrevious}>{t('connectedArrangements.recover')}</Button>
     </Toolbar>
     <p role="status">{t(state?.conflict ? 'connectedArrangements.conflict' : state?.pending ? 'connectedArrangements.pending' : state && state.generation > state.savedGeneration ? 'connectedArrangements.local' : 'connectedArrangements.ready')}</p>
     {offlineReady && <p role="status">{t('connectedArrangements.offlineReady')}</p>}
+    {previousDrafts && <Card as="section" aria-label={t('connectedArrangements.recover')}>
+      <h2>{t('connectedArrangements.recover')}</h2>
+      <p>{t('connectedArrangements.recoveryHint')}</p>
+      {!previousDrafts.length && <p>{t('connectedArrangements.recoveryEmpty')}</p>}
+      <ul>{previousDrafts.map(({ key, draft }, index) => <li key={key}><Button disabled={!!state?.pending || recovering} onClick={() => previewPrevious(key)}>{draft.name || t('connectedArrangements.recoveryUntitled')} · {index + 1}</Button></li>)}</ul>
+      {recovery && <section aria-label={t('connectedArrangements.recoveryPreview')}>
+        <h3>{recovery.preview.name || t('connectedArrangements.recoveryUntitled')}</h3>
+        <ol>{recovery.preview.songs.map((song, index) => <li key={index}>{song.title} · {song.key}{recovery.preview.notes[index] && <p>{recovery.preview.notes[index]}</p>}</li>)}</ol>
+        <p>{t('connectedArrangements.recoveryConfirm')}</p>
+        <Button disabled={recovering || !!state?.pending || !canEdit} onClick={() => void recoverPrevious()}>{t('connectedArrangements.recoveryCopy')}</Button>
+      </section>}
+      <Button disabled={recovering} onClick={() => { setPreviousDrafts(null); setRecovery(null) }}>{t('connectedArrangements.recoveryClose')}</Button>
+    </Card>}
     <div className="lvm-annex-workspace__columns">
       <Card as="section"><h2>{t('connectedArrangements.repertoire')}</h2>
         {!entries.length && <p>{t('connectedArrangements.empty')}</p>}
         <ol>{entries.map((entry, index) => <li key={entry.id}>
           <strong>{entry.song.title}</strong>
+          {entry.notes && <p>{entry.notes}</p>}
           {entry.arrangement && <p>{t('connectedArrangements.version', { name: entry.arrangement.name, revision: entry.arrangement.revision })}</p>}
           <Field label={t('connectedArrangements.key', { title: entry.song.title })}><KeySelector disabled={!canEdit} baseKey={entry.song.originalKey} valueKey={entry.toKey || entry.song.originalKey} onChange={toKey => change(draft => ({ ...draft, entries: draft.entries.map(item => item.id === entry.id ? { ...item, toKey } : item) }))} /></Field>
           <Toolbar><Button disabled={!canEdit || !index} onClick={() => move(entry.id, -1)} aria-label={t('connectedArrangements.up', { title: entry.song.title })}>↑</Button>

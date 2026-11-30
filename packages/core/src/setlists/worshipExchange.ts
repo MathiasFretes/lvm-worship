@@ -8,6 +8,7 @@ export type WorshipEntry = {
   toKey: string | null
   arrangement?: SelectedArrangement
   snapshot?: ArrangementSong
+  notes?: string | null
 }
 export type ConnectedWorshipDraft = { context: ReturnType<typeof parseWorshipContext>; entries: WorshipEntry[] }
 export type WorshipExchange = {
@@ -85,6 +86,7 @@ export function createWorshipExchangeRepository(options: Options) {
     if (!Array.isArray(draft.entries) || draft.entries.length > 500) throw error('Invalid Worship entries')
     const ids = new Set<string>()
     for (const entry of draft.entries) {
+      if (entry.notes !== undefined && entry.notes !== null && (typeof entry.notes !== 'string' || entry.notes.length > 10000)) throw error('Invalid Worship occurrence notes')
       if (!uuidPattern.test(entry.id) || ids.has(entry.id) || !entry.song?.id || typeof entry.song.title !== 'string') throw error('Invalid Worship occurrence')
       ids.add(entry.id)
       if (entry.arrangement) {
@@ -231,6 +233,15 @@ export function createWorshipExchangeRepository(options: Options) {
       return { ...state, draft, generation: state.generation + 1 }
     })
   }
+  async function replaceEntries(entries: WorshipEntry[], expectedGeneration: number) {
+    return change(state => {
+      if (state.pending || state.generation !== expectedGeneration) throw error('The draft changed while preparing recovery', 409)
+      if (!state.draft || !state.exchange?.canPrepare) throw error('Worship preparation is not available', 403)
+      const draft = { ...state.draft, entries: clone(entries) }
+      validateDraft(draft)
+      return { ...state, draft, generation: state.generation + 1 }
+    })
+  }
   async function queue() {
     return change(state => {
       if (state.pending) throw error('A Worship operation is already pending', 409)
@@ -277,7 +288,7 @@ export function createWorshipExchangeRepository(options: Options) {
     if (flight) return Promise.reject(error('A Worship request is still running', 409))
     return change(state => ({ ...state, pending: null, conflict: null }))
   }
-  return { scope, read, refresh, edit, queue, flush, cancelPending,
+  return { scope, read, refresh, edit, replaceEntries, queue, flush, cancelPending,
     dispose() { disposed = true; controllers.forEach(controller => controller.abort()); controllers.clear() },
   }
 }

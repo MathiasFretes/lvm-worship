@@ -359,3 +359,27 @@ it('rejects a server context from another annex before adopting or persisting it
   expect((await repo.read()).exchange).toBeNull()
   expect((await repo.read()).draft).toBeNull()
 })
+
+it('atomically replaces only the confirmed generation and never copies over a pending operation', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  const initial = await repo.refresh()
+  const recovered = addVersion(initial.draft!).entries
+  const copied = await repo.replaceEntries(recovered, initial.generation)
+  expect(copied.draft!.entries[0].arrangement!.revision).toBe(2)
+  expect(copied.draft!.context).toEqual(initial.draft!.context)
+  await expect(repo.replaceEntries([], initial.generation)).rejects.toMatchObject({ status: 409 })
+  const queued = await repo.queue()
+  await expect(repo.replaceEntries([], copied.generation)).rejects.toMatchObject({ status: 409 })
+  expect((await repo.read()).pending).toEqual(queued.pending)
+  expect(app.request).toHaveBeenCalledTimes(1)
+})
+
+it('retains the old repertoire if persisting a recovered draft fails', async () => {
+  const app = setup(), repo = app.open({ ...scope, annexId })
+  await repo.refresh()
+  const current = await repo.edit(add)
+  app.failStorage()
+  await expect(repo.replaceEntries(addVersion({ context, entries: [] }).entries, current.generation)).rejects.toThrow('Storage full')
+  expect((await repo.read()).draft).toEqual(current.draft)
+  expect((await repo.read()).generation).toBe(current.generation)
+})

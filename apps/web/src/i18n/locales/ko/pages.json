@@ -1,5 +1,16 @@
 {
   "connectedArrangements": {
+    "recover": "Recover previous draft",
+    "recoveryHint": "Choose a draft from this account, church and service. The original stays unchanged. Only its musical content and occurrence notes are copied; the current service context is retained.",
+    "recoveryEmpty": "No previous drafts for this service were found on this browser.",
+    "recoveryUntitled": "Untitled draft",
+    "recoveryPreview": "Recovery preview",
+    "recoveryConfirm": "Copying replaces the current local repertoire. Download your current WorshipPlan first if you want to keep another copy. Nothing is sent to Service until you choose Send for review.",
+    "recoveryCopy": "Copy this draft into the current repertoire",
+    "recoveryClose": "Close recovery",
+    "recoveryInvalid": "This draft cannot be copied safely. Open it in the previous editor and review its contents.",
+    "recoveryPending": "This draft has a pending send. Resolve it in the previous editor before copying. No changes were made.",
+    "recoveryChanged": "The original draft changed after the preview. Select it again to review its latest contents.",
     "prepareOffline": "Prepare for offline use",
     "offlineReady": "This screen and your repertoire are ready to reopen offline in this browser.",
     "unsupported": "This browser cannot coordinate drafts across tabs. Open LVM over HTTPS in an up-to-date browser. No changes were sent.",

@@ -1,5 +1,16 @@
 {
   "connectedArrangements": {
+    "recover": "Recuperar borrador anterior",
+    "recoveryHint": "Elegí un borrador de esta cuenta, iglesia y culto. El original no cambia. Se copian su contenido musical y notas por canción; se conserva el contexto del culto actual.",
+    "recoveryEmpty": "No se encontraron borradores anteriores de este culto en este navegador.",
+    "recoveryUntitled": "Borrador sin nombre",
+    "recoveryPreview": "Vista previa de recuperación",
+    "recoveryConfirm": "Copiar reemplaza el repertorio local actual. Descargá antes tu WorshipPlan si querés conservar otra copia. No se envía nada a Service hasta que elijas Enviar a revisión.",
+    "recoveryCopy": "Copiar este borrador al repertorio actual",
+    "recoveryClose": "Cerrar recuperación",
+    "recoveryInvalid": "No se puede copiar este borrador de forma segura. Abrilo en el editor anterior y revisá su contenido.",
+    "recoveryPending": "Este borrador tiene un envío pendiente. Resolvelo en el editor anterior antes de copiarlo. No se hicieron cambios.",
+    "recoveryChanged": "El borrador original cambió después de la vista previa. Seleccionalo otra vez para revisar su contenido actual.",
     "prepareOffline": "Preparar sin conexión",
     "offlineReady": "Esta pantalla y tu repertorio están preparados para reabrirse sin conexión en este navegador.",
     "unsupported": "Este navegador no permite coordinar los borradores entre pestañas. Abrí LVM por HTTPS en un navegador actualizado. No se envió ningún cambio.",
