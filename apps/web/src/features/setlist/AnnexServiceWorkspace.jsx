@@ -187,7 +187,7 @@ export default function AnnexServiceWorkspace({ userId, churchId, serviceId, ann
     } catch (failure) { if (repository.current === repo) setError(failure.recoveryKey ? `connectedArrangements.${failure.recoveryKey}` : message(failure)) }
     finally { if (repository.current === repo) setRecovering(false) }
   }
-  const canEdit = !!state?.exchange?.canPrepare
+  const canEdit = !!state?.exchange?.canPrepare && !recovering
   const entries = state?.draft?.entries || []
   const songs = catalog.songs.filter(song => `${song.title} ${(song.authors || []).join(' ')}`.toLowerCase().includes(query.toLowerCase())).slice(0, 50)
   const rows = versions || (arrangements && filterArrangementCatalog(arrangements, arrangementQuery)) || []
