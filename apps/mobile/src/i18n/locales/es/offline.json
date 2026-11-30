@@ -34,5 +34,28 @@
     "downloadFailedMessage": "La descarga de esta traducción no terminó. Revisa tu conexión e inténtalo de nuevo.",
     "deleteTitle": "Eliminar descarga",
     "deleteMessage": "¿Quieres quitar “{{name}}” de este dispositivo? Podrás volver a descargarla cuando la necesites."
+  },
+  "packages": {
+    "title": "Cultos sin conexión",
+    "signIn": "Ingresá para abrir tus cultos descargados.",
+    "limit": "Guardá canciones, bosquejos y lecturas autorizadas. Los cambios de permisos se comprueban al volver a conectarte.",
+    "saved": "En este dispositivo",
+    "empty": "Todavía no hay cultos descargados.",
+    "requiresVps": "Esta versión todavía no tiene habilitados los cultos conectados. Podés seguir usando tus descargas bíblicas.",
+    "chooseChurch": "Elegí una iglesia",
+    "chooseAnnex": "Elegí un anexo",
+    "noPlans": "No hay cultos autorizados para descargar en este anexo.",
+    "download": "Descargar o actualizar: {{name}}",
+    "offline": "Sin conexión: podés leer los paquetes ya guardados.",
+    "progress": "Descargando {{done}} de {{total}} recursos",
+    "cancel": "Cancelar descarga",
+    "meta": "Revisión {{revision}} · {{date}} · {{size}} KB",
+    "export": "Compartir para Presenter",
+    "remove": "Eliminar este paquete",
+    "sessionError": "Tu sesión venció. Volvé a ingresar.",
+    "permissionError": "No tenés permiso para acceder a este culto.",
+    "conflictError": "El culto cambió durante la descarga. Volvé a intentarlo.",
+    "error": "No se pudo completar la operación. Comprobá la conexión y el espacio disponible.",
+    "clearError": "No se pudieron retirar todos los paquetes de la cuenta anterior. No se mostrarán con otra cuenta; revisá el almacenamiento antes de descargar nuevamente."
   }
 }

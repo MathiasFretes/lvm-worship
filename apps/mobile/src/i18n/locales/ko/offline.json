@@ -34,5 +34,28 @@
     "downloadFailedMessage": "번역본 다운로드를 마치지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
     "deleteTitle": "다운로드 삭제",
     "deleteMessage": "이 기기에서 “{{name}}”을(를) 삭제할까요? 필요할 때 언제든 다시 받을 수 있어요."
+  },
+  "packages": {
+    "title": "Offline services",
+    "signIn": "Sign in to read your downloaded services.",
+    "limit": "Save authorized songs, outlines and readings. Permission changes are checked when you reconnect.",
+    "saved": "On this device",
+    "empty": "No services downloaded yet.",
+    "requiresVps": "Connected services are not enabled in this version yet. Your Bible downloads remain available.",
+    "chooseChurch": "Choose a church",
+    "chooseAnnex": "Choose an annex",
+    "noPlans": "No services authorized for download in this annex.",
+    "download": "Download or update: {{name}}",
+    "offline": "Offline: you can read previously saved packages.",
+    "progress": "Downloading {{done}} of {{total}} resources",
+    "cancel": "Cancel download",
+    "meta": "Revision {{revision}} · {{date}} · {{size}} KB",
+    "export": "Share for Presenter",
+    "remove": "Remove this package",
+    "sessionError": "Your session expired. Sign in again.",
+    "permissionError": "You do not have permission to access this service.",
+    "conflictError": "The service changed during download. Try again.",
+    "error": "The operation could not finish. Check your connection and available storage.",
+    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again."
   }
 }
