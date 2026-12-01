@@ -1,5 +1,7 @@
 # Consolidación del lector offline de Expo — 2026-12-01
 
+Ensayo posterior: [cliente de paquetes contra PostgreSQL real](native-packages-postgres-2026-12-01.md). Amplía la evidencia de software; la prueba física sigue pendiente.
+
 Rama candidata `claude/arrangement-selections-20261130`; SHA funcional final `5edfb8ddfafca1ba058f156d39db7858b4bdce67`. No es una integración en main ni una publicación.
 
 ## Procedencia y alcance
