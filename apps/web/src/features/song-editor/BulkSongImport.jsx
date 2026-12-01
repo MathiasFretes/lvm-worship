@@ -98,7 +98,7 @@ function ImportContent({ accountId, songs, catalogReady }) {
         })} />{row.number}. {row.form?.title || row.name}</label>
         {!!row.errors.length && <p role="alert">{t('bulk.rowErrors', { fields: row.errors.join(', ') })}</p>}
         {!!row.duplicates.length && <p>{t('bulk.duplicates', { titles: row.duplicates.join(', ') })}</p>}
-        {row.form && <details><summary>{t('bulk.preview')}</summary><p>{row.form.artist} · {row.form.default_key} · {row.form.tags.join(', ')}</p><pre>{row.form.chordpro_content}</pre></details>}
+        {row.form && <details><summary>{t('bulk.preview')}</summary><p>{row.form.artist} · {row.form.default_key} · {row.form.tags.join(', ')}</p><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row.form.chordpro_content}</pre></details>}
       </li>)}</ol>
     </>}
     {batch && <ul>{batch.items.map(item => <li key={item.operationId}>
