@@ -10,10 +10,11 @@ import KeySelector from '../../components/KeySelector'
 import ChordDiagrams from './ChordDiagrams'
 import { collectSongChords, PRACTICE_INSTRUMENTS } from './practiceMusic'
 import { useAutoScroll } from './useAutoScroll'
+import { useScreenAwake } from './useScreenAwake'
 import './songPractice.css'
 
 const STORAGE_KEY = 'lvm.song-practice.v1'
-const defaults = { simplify: false, simplifySus: false, simplifyAdd: false, relativeDegrees: false, fontScale: 100, diagramScale: 100, columnHeight: 80, columnWidth: 100, instrument: 'guitar', leftHanded: false, diagrams: true, diagramsEnd: false, pinDiagrams: false, inlineDiagrams: false, showTabs: true, showStrumming: true, scrollSpeed: 35 }
+const defaults = { keepAwake: false, simplify: false, simplifySus: false, simplifyAdd: false, relativeDegrees: false, fontScale: 100, diagramScale: 100, columnHeight: 80, columnWidth: 100, instrument: 'guitar', leftHanded: false, diagrams: true, diagramsEnd: false, pinDiagrams: false, inlineDiagrams: false, showTabs: true, showStrumming: true, scrollSpeed: 35 }
 function readingSettings() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
@@ -25,7 +26,7 @@ function readingSettings() {
       columnWidth: Number.isFinite(stored.columnWidth) ? Math.min(100, Math.max(60, stored.columnWidth)) : defaults.columnWidth,
       scrollSpeed: Number.isFinite(stored.scrollSpeed) ? Math.min(120, Math.max(10, stored.scrollSpeed)) : defaults.scrollSpeed,
       instrument: Object.hasOwn(PRACTICE_INSTRUMENTS, stored.instrument) ? stored.instrument : defaults.instrument,
-      ...Object.fromEntries(['simplify', 'simplifySus', 'simplifyAdd', 'relativeDegrees', 'leftHanded', 'diagrams', 'diagramsEnd', 'pinDiagrams', 'inlineDiagrams', 'showTabs', 'showStrumming'].map(key => [key, typeof stored[key] === 'boolean' ? stored[key] : defaults[key]])),
+      ...Object.fromEntries(['keepAwake', 'simplify', 'simplifySus', 'simplifyAdd', 'relativeDegrees', 'leftHanded', 'diagrams', 'diagramsEnd', 'pinDiagrams', 'inlineDiagrams', 'showTabs', 'showStrumming'].map(key => [key, typeof stored[key] === 'boolean' ? stored[key] : defaults[key]])),
     }
   } catch { return defaults }
 }
@@ -57,6 +58,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
   const [columnPosition, setColumnPosition] = useState({ left: 0, max: 0 })
   const chordDialog = useRef(null)
   const [scrolling, setScrolling] = useAutoScroll(root, settings.scrollSpeed, songId)
+  const screenAwake = useScreenAwake(Boolean(settings.keepAwake && (scrolling || fullscreen)))
   const steps = stepsBetween(baseKey, toKey)
   const flats = /b/.test(toKey)
   const symbols = useMemo(() => collectSongChords(parsed.blocks, symbol => transposeSymPrefer(symbol, steps, flats)), [parsed.blocks, steps, flats])
@@ -169,6 +171,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
       <Tool name={t('scroll')} icon={scrolling ? <PauseIcon /> : <PlayIcon />}>
         <Button onClick={() => setScrolling(value => !value)}>{t(scrolling ? 'pause' : 'start')}</Button>
         <label>{t('speed')}<input name="scroll-speed" type="range" min="10" max="120" value={settings.scrollSpeed} onChange={event => update('scrollSpeed', Number(event.target.value))} /></label>
+        <label><input type="checkbox" checked={!!settings.keepAwake} disabled={screenAwake.state === 'unsupported'} onChange={event => update('keepAwake', event.target.checked)} />{t('keepAwake')}</label>
       </Tool>
       <Tool name={t('columns')} icon={<TwoColIcon />} value={t(twoCols && !isNarrow ? 'twoColumns' : 'oneColumn')}>
         <Button aria-pressed={twoCols && !isNarrow} disabled={isNarrow} onClick={onColumnsChange}>{t(twoCols && !isNarrow ? 'oneColumn' : 'twoColumns')}</Button>
@@ -219,6 +222,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
     {!isNarrow && tools}
     <div className="song-practice__main">
       {settingsError && <p role="alert">{t('settingsSaveError')}</p>}
+      {settings.keepAwake && <p role="status">{t(`screenAwake.${screenAwake.state}`)}{['released', 'unavailable'].includes(screenAwake.state) && <Button onClick={screenAwake.retry}>{t('screenAwake.retry')}</Button>}</p>}
       {children({ displayOptions, notation, showTabs: settings.showTabs, showStrumming: settings.showStrumming, fontScale: settings.fontScale, capo, tuning, beforeChart, afterChart: <>{columnPager}{settings.diagramsEnd && diagrams}</>, onChordSelect: settings.inlineDiagrams ? selectChord : undefined })}
       {notice && <p role="status">{notice}</p>}
     </div>

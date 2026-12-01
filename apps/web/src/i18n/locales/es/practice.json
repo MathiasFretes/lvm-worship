@@ -72,5 +72,15 @@
   "simplify": "Simplificar extensiones de acordes",
   "simplifySus": "Simplificar también acordes sus",
   "simplifyAdd": "Simplificar también acordes add",
-  "displayOnly": "Solo cambia la lectura. El arreglo guardado y las exportaciones conservan los acordes originales. En tonos menores se usa la escala menor natural."
+  "displayOnly": "Solo cambia la lectura. El arreglo guardado y las exportaciones conservan los acordes originales. En tonos menores se usa la escala menor natural.",
+  "keepAwake": "Mantener la pantalla encendida durante el ensayo",
+  "screenAwake": {
+    "idle": "La protección está preparada. Iniciá el desplazamiento o entrá en pantalla completa para activarla.",
+    "requesting": "Solicitando mantener la pantalla encendida…",
+    "active": "La pantalla se mantendrá encendida durante este ensayo.",
+    "released": "El navegador liberó la protección de pantalla. Podés volver a solicitarla.",
+    "unavailable": "No se pudo mantener la pantalla encendida o se denegó el permiso. Podés seguir leyendo.",
+    "unsupported": "Este navegador no permite mantener la pantalla encendida.",
+    "retry": "Reintentar"
+  }
 }

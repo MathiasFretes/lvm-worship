@@ -10,6 +10,7 @@
     "build:bible": "node scripts/bible-xml-to-json.mjs",
     "test": "vitest",
     "test:watch": "vitest --watch",
+    "test:screen-awake": "node scripts/verify-screen-awake.mjs",
     "test:run": "vitest run",
     "test:mvp": "vitest run src/__tests__/pdf_mvp.*.test.js --pool=forks",
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",

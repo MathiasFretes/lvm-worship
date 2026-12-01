@@ -72,5 +72,15 @@
   "simplify": "Simplify chord extensions",
   "simplifySus": "Also simplify sus chords",
   "simplifyAdd": "Also simplify add chords",
-  "displayOnly": "Changes reading only. The saved arrangement and exports keep their original chords. Minor-key degrees use the natural minor scale."
+  "displayOnly": "Changes reading only. The saved arrangement and exports keep their original chords. Minor-key degrees use the natural minor scale.",
+  "keepAwake": "Keep the screen on during rehearsal",
+  "screenAwake": {
+    "idle": "Screen-on protection is ready. Start scrolling or enter full screen to activate it.",
+    "requesting": "Requesting screen-on protection…",
+    "active": "Screen-on protection is active during this rehearsal.",
+    "released": "The browser released screen-on protection. You can request it again.",
+    "unavailable": "Screen-on protection is unavailable or was denied. Reading remains available.",
+    "unsupported": "This browser does not support screen-on protection.",
+    "retry": "Try again"
+  }
 }
