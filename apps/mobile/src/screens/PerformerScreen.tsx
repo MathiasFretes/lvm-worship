@@ -645,6 +645,7 @@ export default function PerformerScreen({ setlistId }: { setlistId: string }) {
       </RNAnimated.View>
 
       <ViewOptionsSheet
+        diagramContext={doc ? { doc, steps, preferFlat, chordStyle } : undefined}
         visible={sheet === 'options'}
         onClose={() => setSheet(null)}
         showChords={showChords}

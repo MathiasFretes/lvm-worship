@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Pressable, Switch, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import FormSheetShell from './FormSheetShell'
@@ -8,6 +9,7 @@ import type { ColumnCount } from '../lib/columnCapacity'
 import { useFormSheet } from '../lib/formSheetHost'
 import { useTheme } from '../theme/ThemeProvider'
 import { setChordReadingOption, useChordReading, type ChordReadingOptions } from '../lib/chordReading'
+import ChordDiagramsPanel, { type DiagramContext } from './ChordDiagramsPanel'
 
 // Re-export so existing screen imports (`from './ViewOptionsSheet'`) keep working.
 export { type Accidental, defaultAccidental, resolvePreferFlat } from './AccidentalToggle'
@@ -48,6 +50,7 @@ function OverlineLabel({ children, first }: { children: string; first?: boolean 
 }
 
 type ViewOptionsProps = {
+  diagramContext?: DiagramContext
   visible: boolean
   onClose: () => void
   // Chords + chord style are optional: the live-session follower on the LYRIC
@@ -89,6 +92,7 @@ export default function ViewOptionsSheet(props: ViewOptionsProps) {
 }
 
 function ViewOptionsContent({
+  diagramContext,
   onClose,
   showChords,
   onShowChords,
@@ -111,6 +115,7 @@ function ViewOptionsContent({
 }: ViewOptionsProps) {
   const t = useTheme()
   const { t: tx } = useTranslation('song')
+  const [diagrams, setDiagrams] = useState(false)
 
   const stepFont = (dir: 1 | -1) => {
     onFontScale(nextFontScale(fontScale, dir))
@@ -127,9 +132,14 @@ function ViewOptionsContent({
     marginTop: first ? 0 : t.spacing.xl,
   })
 
+  if (diagrams && diagramContext) return <ChordDiagramsPanel {...diagramContext} onBack={() => setDiagrams(false)} />
+
   return (
     <FormSheetShell title={tx('viewer.viewOptions')} onAction={onClose}>
       <View style={{ padding: t.spacing.lg }}>
+        {diagramContext && showChords ? <Pressable accessibilityRole="button" onPress={() => setDiagrams(true)} style={{ minHeight: 48, justifyContent: 'center', marginBottom: t.spacing.md }}>
+          <Text style={{ ...t.typography.body, color: t.colors.textAccent }}>{tx('diagrams.title')}</Text>
+        </Pressable> : null}
         {/* Show chords */}
         {onShowChords ? (
           <View style={row(true)}>

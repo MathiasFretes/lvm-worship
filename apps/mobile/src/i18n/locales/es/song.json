@@ -37,8 +37,8 @@
     "fileType": "Elegí archivos JSON o ChordPro."
   },
   "_meta": {
-    "reviewer": "LVM Worship · native review pending",
-    "reviewedAt": "2026-10-07",
+    "reviewer": "",
+    "reviewedAt": "",
     "needsReview": true
   },
   "library": {
@@ -130,6 +130,27 @@
     "rawFallback": "La vista de acordes no está disponible; te mostramos el texto original.",
     "capo": "Cejilla {{fret}} para {{key}}",
     "couldNotOpenEditorTitle": "No se pudo abrir el editor"
+  },
+  "diagrams": {
+    "title": "Diagramas de acordes",
+    "originalShapes": "Los diagramas usan el acorde completo en el tono seleccionado. Simplificar la lectura no cambia la digitación. No se aplica capo ni afinación alternativa.",
+    "guitar": "Guitarra",
+    "keyboard": "Teclado",
+    "ukulele": "Ukelele",
+    "cavaquinho": "Cavaquinho",
+    "viola": "Viola caipira",
+    "leftHanded": "Diagramas para zurdos",
+    "saving": "Cargando o guardando preferencias de diagramas",
+    "saveError": "No se pudieron cargar o guardar las preferencias. Si falló el guardado, sigue activa tu elección anterior; volvé a elegir.",
+    "empty": "Esta canción no tiene símbolos de acordes.",
+    "unavailable": "No hay diagrama disponible para este acorde.",
+    "position": "Traste inicial {{number}}",
+    "nextPosition": "Otra digitación de {{chord}}",
+    "variation": "Digitación {{current}} de {{total}} · Cambiar",
+    "muted": "silenciada",
+    "open": "al aire",
+    "keyboardDescription": "{{chord}} en teclado. Notas: {{notes}}.",
+    "fretDescription": "{{chord}}. Cuerdas de izquierda a derecha: {{strings}}. Trastes: {{frets}}."
   },
   "viewOptions": {
     "showChords": "Mostrar acordes",

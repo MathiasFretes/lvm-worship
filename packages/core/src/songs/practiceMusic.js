@@ -1,4 +1,5 @@
 import { parseChordSymbol } from '../chordpro/symbol'
+import { transposeSymPrefer } from '../chordpro'
 
 const PITCHES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -136,6 +137,14 @@ export function collectSongChords(blocks, transpose) {
     }
   }
   return [...new Set(symbols)]
+}
+
+export function collectDocumentChords(doc, steps = 0, preferFlat = false) {
+  const blocks = doc.sections.map(section => ({ lines: [
+    ...(section.instrumental ? [{ instrumental: section.instrumental }] : []),
+    ...section.lines,
+  ] }))
+  return collectSongChords(blocks, symbol => transposeSymPrefer(symbol, steps, preferFlat))
 }
 
 export function midiFrequency(note) {

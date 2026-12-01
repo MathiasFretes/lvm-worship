@@ -37,8 +37,8 @@
     "fileType": "Choose JSON or ChordPro files."
   },
   "_meta": {
-    "reviewer": "LVM Worship · native review pending",
-    "reviewedAt": "2026-10-07",
+    "reviewer": "",
+    "reviewedAt": "",
     "needsReview": true
   },
   "library": {
@@ -130,6 +130,27 @@
     "rawFallback": "코드 보기를 사용할 수 없어 원문을 그대로 보여 드립니다.",
     "capo": "카포 {{fret}}프렛, {{key}}",
     "couldNotOpenEditorTitle": "편집기를 열 수 없습니다"
+  },
+  "diagrams": {
+    "title": "Chord diagrams",
+    "originalShapes": "Diagrams use the full chord at the selected key. Reading simplification does not change the fingering. No capo or alternate tuning is applied.",
+    "guitar": "Guitar",
+    "keyboard": "Keyboard",
+    "ukulele": "Ukulele",
+    "cavaquinho": "Cavaquinho",
+    "viola": "Viola caipira",
+    "leftHanded": "Left-handed diagrams",
+    "saving": "Loading or saving diagram preferences",
+    "saveError": "Diagram preferences could not be loaded or saved. Your previous choice remains active after a failed save; try choosing again.",
+    "empty": "This song has no chord symbols.",
+    "unavailable": "No diagram available for this chord.",
+    "position": "Starting fret {{number}}",
+    "nextPosition": "Next fingering for {{chord}}",
+    "variation": "Fingering {{current}} of {{total}} · Change",
+    "muted": "muted",
+    "open": "open",
+    "keyboardDescription": "{{chord}} on keyboard. Notes: {{notes}}.",
+    "fretDescription": "{{chord}}. Strings from left to right: {{strings}}. Frets: {{frets}}."
   },
   "viewOptions": {
     "showChords": "코드 표시",
