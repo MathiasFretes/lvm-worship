@@ -6,6 +6,7 @@ import {
   type Manifest,
 } from '@lavozmisionera/core/setlists/servicePackages'
 import { createNativeServicePackages } from '../nativeServicePackages'
+import { createWorshipExchangeRepository } from '@lavozmisionera/core/setlists/worshipExchange'
 
 const scope = {
   userId: '00000000-0000-4000-8000-000000000001',
@@ -216,4 +217,42 @@ it('does not return old-account content when identity changes during the final d
   await rejected
   await app.repo.clearAccount(scope.userId)
   expect(app.rows.size).toBe(0)
+})
+
+it('removes real package content on logout while preserving the exact queued musical operation for its owner', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  const values = new Map<string, string>()
+  let owner: string | null = scope.userId
+  const context = { schemaVersion: '0.1' as const, serviceId: scope.serviceId, title: 'QA', startsAt: '2026-12-01T20:00:00-03:00', setlistId: 'qa', name: 'Ensayo' }
+  const request = vi.fn(async (path: string) => new Response(JSON.stringify(path.endsWith('get_service_offline_settings')
+    ? { church_id: scope.churchId, service_id: scope.serviceId, annex_id: scope.annexId }
+    : { context, revision: 0, serviceRevision: 1, canPrepare: true, plan: null, annexId: scope.annexId })))
+  const open = () => createWorshipExchangeRepository({
+    scope: { ...scope, branchId: '00000000-0000-4000-8000-000000000031' },
+    storage: { getItem: async key => values.get(key) ?? null, setItem: async (key, value) => { values.set(key, value) } },
+    isActive: () => owner === scope.userId, request,
+    uuid: () => '00000000-0000-4000-8000-000000000041',
+  })
+  const journal = open()
+  await journal.refresh()
+  await journal.edit(draft => ({ ...draft, entries: [{ id: '00000000-0000-4000-8000-000000000051', song: { id: 'qa', title: 'QA', originalKey: 'C', chordpro_content: '[C]Texto original' }, toKey: 'G', notes: 'Nota privada' }] }))
+  const queued = await journal.queue()
+  const original = [...values.entries()]
+  const calls = request.mock.calls.length
+  journal.dispose()
+  owner = null
+  app.setOwner(null)
+  await app.repo.clearAccount(scope.userId)
+  expect(await app.repo.list()).toEqual([])
+  expect(app.rows.size).toBe(0)
+  expect([...values.entries()]).toEqual(original)
+  owner = '00000000-0000-4000-8000-000000000002'
+  await expect(open().read()).rejects.toThrow()
+  owner = scope.userId
+  const restored = open()
+  expect((await restored.read()).pending).toEqual(queued.pending)
+  expect((await restored.read()).draft!.entries[0].notes).toBe('Nota privada')
+  expect(request.mock.calls.length).toBe(calls)
+  restored.dispose()
 })

@@ -12,6 +12,7 @@ import {
 import Screen from '../components/Screen'
 import Card from '../components/Card'
 import Button from '../components/Button'
+import OfflinePackageSong from '../components/OfflinePackageSong'
 import { useTheme } from '../theme/ThemeProvider'
 import { useCurrentUser } from '../lib/currentUser'
 import { useIsOnline } from '../lib/connectivity'
@@ -226,9 +227,10 @@ function PackageReader({ owner }: { owner: string }) {
   }
   async function share() {
     if (!content) return
+    let file: File | undefined
     try {
       if (!(await Sharing.isAvailableAsync())) throw new Error('Unavailable')
-      const file = new File(Paths.cache, `Service-${uuidv4()}.json`)
+      file = new File(Paths.cache, `Service-${uuidv4()}.json`)
       file.create()
       file.write(JSON.stringify(serviceFromPackage(content), null, 2))
       await Sharing.shareAsync(file.uri, {
@@ -237,6 +239,8 @@ function PackageReader({ owner }: { owner: string }) {
       })
     } catch (e) {
       failure(e)
+    } finally {
+      try { if (file?.exists) file.delete() } catch (e) { failure(e) }
     }
   }
   return (
@@ -388,19 +392,7 @@ function PackageReader({ owner }: { owner: string }) {
               }
               if (item.song)
                 return (
-                  <View key={descriptor.id}>
-                    <Text style={title}>
-                      {item.song.title} · {item.song.key}
-                    </Text>
-                    {item.song.sections.map((section, i) => (
-                      <View key={i}>
-                        <Text style={title}>{section.label}</Text>
-                        {section.lines.map((line, j) => (
-                          <NativeSongLine key={j} line={line} />
-                        ))}
-                      </View>
-                    ))}
-                  </View>
+                  <OfflinePackageSong key={descriptor.id} song={item.song} />
                 )
               const part = item.sermon || item.announcement
               return (
@@ -420,53 +412,5 @@ function PackageReader({ owner }: { owner: string }) {
         ) : null}
       </ScrollView>
     </Screen>
-  )
-}
-function NativeSongLine({
-  line,
-}: {
-  line: { text: string; chords: { symbol: string; index: number }[] }
-}) {
-  const theme = useTheme(),
-    chords = [...line.chords].sort((a, b) => a.index - b.index)
-  const segments: { chord: string; text: string }[] = []
-  if (!chords.length || chords[0].index > 0)
-    segments.push({ chord: ' ', text: line.text.slice(0, chords[0]?.index) })
-  chords.forEach((chord, i) =>
-    segments.push({
-      chord: chord.symbol,
-      text: line.text.slice(
-        chord.index,
-        chords[i + 1]?.index ?? line.text.length,
-      ),
-    }),
-  )
-  return (
-    <ScrollView horizontal>
-      <View style={{ flexDirection: 'row' }}>
-        {segments.map((segment, i) => (
-          <View key={i}>
-            <Text
-              style={{
-                color: theme.colors.ink,
-                fontWeight: '700',
-                fontSize: theme.typography.body.fontSize,
-              }}
-            >
-              {segment.chord}
-            </Text>
-            <Text
-              selectable
-              style={{
-                color: theme.colors.ink,
-                fontSize: theme.typography.body.fontSize,
-              }}
-            >
-              {segment.text || ' '}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
   )
 }
