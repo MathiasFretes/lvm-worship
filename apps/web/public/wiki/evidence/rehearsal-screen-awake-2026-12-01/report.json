@@ -1,0 +1,19 @@
+{
+  "head": "3524b92849ee5e0aefd5f02172e29bc36b98e1cf",
+  "sourceSha256": {
+    "src/features/song-practice/useScreenAwake.js": "403de424e4fcd2e664d837ccd583b41b5b3ed36e9c5b0c286f37643b09458d7b",
+    "src/features/song-practice/SongPracticeWorkspace.jsx": "a6ea8586521ab8ec603ec1915cdcd8ac38fddb702e17d8588e5e87c0881b9b1b"
+  },
+  "checks": [
+    "Real Chromium API acquires for scrolling and releases on explicit pause",
+    "Preference survives reload without acquiring before rehearsal",
+    "Full screen acquires and leaving full screen releases",
+    "Unmount releases every real browser lease",
+    "Labelled mobile control, persisted setting and no horizontal overflow",
+    "Real denied permission reports failure and retains reading and retry controls"
+  ],
+  "physical": false,
+  "productionAccess": false,
+  "complete": true,
+  "temporarySourceRemoved": true
+}

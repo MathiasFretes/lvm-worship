@@ -78,3 +78,16 @@ Android gate and integration into `main` remain separate acceptance criteria.
 The follow-up [real PostgreSQL editor gate](Editor-Postgres-Acceptance.md) found
 and corrected transactional/audit/retry and UI-refresh defects in the candidate.
 It does not certify those fixes as deployed or authorize integration.
+
+## Screen-on protection (1 December 2026 candidate)
+
+Tools → Scroll offers an optional “Keep the screen on during rehearsal” preference.
+It requests the browser screen wake lock only during auto-scroll or full-screen
+reading while the page is visible. Pause, leaving the reader or hiding the page
+releases the lease. A late acquisition after exit is released as well. Rejection
+or browser revocation is announced with an explicit retry; ordinary reading stays
+available. Unsupported browsers disable the option. Restoring the preference does
+not itself start rehearsal or acquire a lease.
+
+[Current implementation, reproducible browser checks and limits](evidence/rehearsal-screen-awake-2026-12-01.md).
+This is a phase 3 increment, not a completed stage/pedal certification.
