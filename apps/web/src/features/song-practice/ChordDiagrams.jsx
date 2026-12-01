@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRightIcon, PlayIcon } from '../../components/Icons'
-import { chordVoicings, keyboardVoicing, midiFrequency } from './practiceMusic'
+import { chordVoicings, keyboardVoicing, midiFrequency, orientFretDiagram } from './practiceMusic'
 
-function FretDiagram({ voicing }) {
+function FretDiagram({ voicing: source, leftHanded }) {
+  const voicing = orientFretDiagram(source, leftHanded)
   const frets = voicing.frets
   const start = voicing.position
   const width = 100
@@ -29,7 +30,7 @@ function KeyboardDiagram({ notes }) {
   </svg>
 }
 
-function ChordCard({ symbol, instrument, display, play, label, semitones }) {
+function ChordCard({ symbol, instrument, display, play, label, semitones, leftHanded }) {
   const [variation, setVariation] = useState(0)
   const positions = useMemo(() => chordVoicings(symbol, instrument), [symbol, instrument])
   const keyboard = instrument === 'keyboard'
@@ -37,7 +38,7 @@ function ChordCard({ symbol, instrument, display, play, label, semitones }) {
   return <div className="song-practice__chord">
     <strong translate="no">{display(symbol)}</strong>
     {notes.length ? <button type="button" className="song-practice__chord-play" aria-label={label('playChord', { chord: display(symbol) })} onClick={() => play(notes)}>
-      {keyboard ? <KeyboardDiagram notes={notes} /> : <FretDiagram voicing={positions[variation]} />}
+      {keyboard ? <KeyboardDiagram notes={notes} /> : <FretDiagram voicing={positions[variation]} leftHanded={leftHanded} />}
       <span className="song-practice__play-indicator"><PlayIcon /></span>
     </button> : <span className="song-practice__no-diagram">{label('noDiagram')}</span>}
     {!keyboard && positions.length > 1 && <button type="button" className="song-practice__variation" aria-label={label('nextPosition', { chord: display(symbol) })} onClick={() => setVariation(value => (value + 1) % positions.length)}>
@@ -46,7 +47,7 @@ function ChordCard({ symbol, instrument, display, play, label, semitones }) {
   </div>
 }
 
-export default function ChordDiagrams({ symbols, instrument, display, label, semitones = 0 }) {
+export default function ChordDiagrams({ symbols, instrument, display, label, semitones = 0, leftHanded = false }) {
   const audio = useRef(null)
   const generation = useRef(0)
   const [error, setError] = useState(false)
@@ -88,7 +89,7 @@ export default function ChordDiagrams({ symbols, instrument, display, label, sem
   if (!symbols.length) return null
   return <section className="song-practice__chords" aria-label={label('diagrams')}>
     <div className="song-practice__chord-strip" tabIndex="0" role="group" aria-label={label('diagrams')}>
-      {symbols.map(symbol => <ChordCard key={`${instrument}:${symbol}`} {...{ symbol, instrument, display, play, label, semitones }} />)}
+      {symbols.map(symbol => <ChordCard key={`${instrument}:${symbol}`} {...{ symbol, instrument, display, play, label, semitones, leftHanded }} />)}
     </div>
     {error && <p role="alert">{label('audioError')}</p>}
   </section>

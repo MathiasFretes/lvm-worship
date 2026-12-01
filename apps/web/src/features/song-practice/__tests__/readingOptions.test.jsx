@@ -7,19 +7,33 @@ import { InstrumentalLine } from '../../../components/song/SongChartLines'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: key => key }) }))
 vi.mock('../../../hooks/useSettings', () => ({ useSettings: () => ({ setChordStyle: () => {} }) }))
-vi.mock('../ChordDiagrams', () => ({ default: () => null }))
+vi.mock('../ChordDiagrams', () => ({ default: ({ leftHanded }) => <span data-testid="diagram-orientation">{String(leftHanded)}</span> }))
 
 const original = { chords: ['Cmaj9/E', 'D7sus4', 'Emadd9'] }
 const parsed = { meta: {}, blocks: [{ lines: [{ instrumental: original }] }] }
 function Reader() {
   return <MemoryRouter><SongPracticeWorkspace songId="test" parsed={parsed} baseKey="C" toKey="C" onKeyChange={() => {}} chordStyle="letters" showChords isNarrow={false}>
-    {({ displayOptions }) => <div data-testid="chart"><InstrumentalLine spec={original} steps={0} displayOptions={displayOptions} /></div>}
+    {({ displayOptions, beforeChart }) => <>{beforeChart}<div data-testid="chart"><InstrumentalLine spec={original} steps={0} displayOptions={displayOptions} /></div></>}
   </SongPracticeWorkspace></MemoryRouter>
 }
 
 describe('musician reading options', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
+  it('restores handedness, disables it for keyboard and retains it when returning to strings', () => {
+    const view = render(<Reader />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'leftHanded' }))
+    expect(screen.getByTestId('diagram-orientation')).toHaveTextContent('true')
+    view.unmount()
+    render(<Reader />)
+    expect(screen.getByRole('checkbox', { name: 'leftHanded' })).toBeChecked()
+    const instrument = screen.getByRole('combobox', { name: 'diagrams' })
+    fireEvent.change(instrument, { target: { value: 'keyboard' } })
+    expect(screen.getByRole('checkbox', { name: 'leftHanded' })).toBeDisabled()
+    fireEvent.change(instrument, { target: { value: 'guitar' } })
+    expect(screen.getByRole('checkbox', { name: 'leftHanded' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'leftHanded' })).toBeChecked()
+  })
   it('reports that preferences are temporary when browser storage rejects a write', () => {
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage denied') })
     render(<Reader />)

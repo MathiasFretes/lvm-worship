@@ -13,7 +13,7 @@ import { useAutoScroll } from './useAutoScroll'
 import './songPractice.css'
 
 const STORAGE_KEY = 'lvm.song-practice.v1'
-const defaults = { simplify: false, simplifySus: false, simplifyAdd: false, relativeDegrees: false, fontScale: 100, diagramScale: 100, columnHeight: 80, columnWidth: 100, instrument: 'guitar', diagrams: true, diagramsEnd: false, pinDiagrams: false, inlineDiagrams: false, showTabs: true, showStrumming: true, scrollSpeed: 35 }
+const defaults = { simplify: false, simplifySus: false, simplifyAdd: false, relativeDegrees: false, fontScale: 100, diagramScale: 100, columnHeight: 80, columnWidth: 100, instrument: 'guitar', leftHanded: false, diagrams: true, diagramsEnd: false, pinDiagrams: false, inlineDiagrams: false, showTabs: true, showStrumming: true, scrollSpeed: 35 }
 function readingSettings() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
@@ -25,7 +25,7 @@ function readingSettings() {
       columnWidth: Number.isFinite(stored.columnWidth) ? Math.min(100, Math.max(60, stored.columnWidth)) : defaults.columnWidth,
       scrollSpeed: Number.isFinite(stored.scrollSpeed) ? Math.min(120, Math.max(10, stored.scrollSpeed)) : defaults.scrollSpeed,
       instrument: Object.hasOwn(PRACTICE_INSTRUMENTS, stored.instrument) ? stored.instrument : defaults.instrument,
-      ...Object.fromEntries(['simplify', 'simplifySus', 'simplifyAdd', 'relativeDegrees', 'diagrams', 'diagramsEnd', 'pinDiagrams', 'inlineDiagrams', 'showTabs', 'showStrumming'].map(key => [key, typeof stored[key] === 'boolean' ? stored[key] : defaults[key]])),
+      ...Object.fromEntries(['simplify', 'simplifySus', 'simplifyAdd', 'relativeDegrees', 'leftHanded', 'diagrams', 'diagramsEnd', 'pinDiagrams', 'inlineDiagrams', 'showTabs', 'showStrumming'].map(key => [key, typeof stored[key] === 'boolean' ? stored[key] : defaults[key]])),
     }
   } catch { return defaults }
 }
@@ -150,7 +150,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
   }
 
   const diagramDisplay = symbol => formatChord(symbol, { ...displayOptions, simplify: false })
-  const diagrams = <ChordDiagrams symbols={symbols} instrument={settings.instrument} display={diagramDisplay} label={t} semitones={capo + tuning} />
+  const diagrams = <ChordDiagrams symbols={symbols} instrument={settings.instrument} display={diagramDisplay} label={t} semitones={capo + tuning} leftHanded={settings.leftHanded} />
   const beforeChart = <>
     {settings.diagrams && <div className={`song-practice__diagrams-top${settings.pinDiagrams ? ' is-pinned' : ''}`}>{diagrams}</div>}
     <p className="song-practice__sounding" translate="no">{t('shapes', { key: formatKeyDisplay(soundingKey, notation), shape: formatKeyDisplay(toKey, notation) })}{capo > 0 && ` · ${t('capo')}: ${capo}`}</p>
@@ -181,6 +181,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
     <div className="song-practice__group">
       <Tool name={t('diagrams')} icon={<MusicIcon />} value={t(settings.instrument)}>
         <label>{t('diagrams')}<select value={settings.instrument} onChange={event => update('instrument', event.target.value)}>{Object.keys(PRACTICE_INSTRUMENTS).map(id => <option key={id} value={id}>{t(id)}</option>)}</select></label>
+        <label><input type="checkbox" checked={settings.leftHanded} disabled={settings.instrument === 'keyboard'} onChange={event => update('leftHanded', event.target.checked)} />{t('leftHanded')}</label>
         <label><input type="checkbox" checked={settings.diagrams} onChange={event => update('diagrams', event.target.checked)} />{t('atStart')}</label>
         <label><input type="checkbox" checked={settings.diagramsEnd} onChange={event => update('diagramsEnd', event.target.checked)} />{t('atEnd')}</label>
         <label><input type="checkbox" checked={settings.pinDiagrams} onChange={event => update('pinDiagrams', event.target.checked)} />{t('pinDiagrams')}</label>
@@ -228,7 +229,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
     {scrolling && <div className="song-practice__scroll-player"><button type="button" onClick={() => setScrolling(false)} aria-label={t('pause')}><PauseIcon /></button><label>{t('speed')}<input type="range" min="10" max="120" value={settings.scrollSpeed} onChange={event => update('scrollSpeed', Number(event.target.value))} /></label></div>}
     {selectedChord && <dialog ref={chordDialog} className="song-practice__chord-dialog" aria-label={t('diagrams')} onCancel={event => { event.preventDefault(); setSelectedChord(null) }}>
       <button type="button" className="song-practice__dialog-close" onClick={() => setSelectedChord(null)} aria-label={t('close')}><CloseIcon /></button>
-      <ChordDiagrams symbols={[selectedChord]} instrument={settings.instrument} display={diagramDisplay} label={t} semitones={capo + tuning} />
+      <ChordDiagrams symbols={[selectedChord]} instrument={settings.instrument} display={diagramDisplay} label={t} semitones={capo + tuning} leftHanded={settings.leftHanded} />
     </dialog>}
   </div>
 }
