@@ -48,6 +48,8 @@ function PackageReader({ owner }: { owner: string }) {
     online = useIsOnline()
   const [saved, setSaved] = useState<PackageContent[]>([]),
     [content, setContent] = useState<PackageContent | null>(null)
+  const [savedReady, setSavedReady] = useState(false)
+  const [selectionLoading, setSelectionLoading] = useState(false)
   const [churches, setChurches] = useState<Named[]>([]),
     [annexes, setAnnexes] = useState<Named[]>([]),
     [plans, setPlans] = useState<Plan[]>([])
@@ -67,7 +69,10 @@ function PackageReader({ owner }: { owner: string }) {
   async function list() {
     await waitForNativePackageCleanup()
     const rows = await nativeServicePackages.list()
-    if (mounted.current) setSaved(rows)
+    if (mounted.current) {
+      setSaved(rows)
+      setSavedReady(true)
+    }
   }
   function failure(e: unknown) {
     if (!mounted.current || (e as Error).name === 'AbortError') return
@@ -81,7 +86,7 @@ function PackageReader({ owner }: { owner: string }) {
             : status === 409
               ? 'packages.conflictError'
               : 'packages.error',
-      ),
+      ) + ((e as { cleanupFailed?: boolean }).cleanupFailed ? ` ${t('packages.error')}` : ''),
     )
   }
   async function request<T>(path: string, data?: unknown): Promise<T> {
@@ -151,6 +156,7 @@ function PackageReader({ owner }: { owner: string }) {
   }, [content?.manifest.sha256, online])
   async function selectChurch(id: string) {
     const current = ++selection.current
+    setSelectionLoading(true)
     setChurch(id)
     setAnnex('')
     setAnnexes([])
@@ -164,10 +170,13 @@ function PackageReader({ owner }: { owner: string }) {
       if (mounted.current && current === selection.current) setAnnexes(rows.filter(row=>row.status!=='suspended'))
     } catch (e) {
       if (current === selection.current) failure(e)
+    } finally {
+      if (mounted.current && current === selection.current) setSelectionLoading(false)
     }
   }
   async function selectAnnex(id: string) {
     const current = ++selection.current
+    setSelectionLoading(true)
     setAnnex(id)
     setContent(null)
     setPlans([])
@@ -189,6 +198,8 @@ function PackageReader({ owner }: { owner: string }) {
         )
     } catch (e) {
       if (current === selection.current) failure(e)
+    } finally {
+      if (mounted.current && current === selection.current) setSelectionLoading(false)
     }
   }
   async function prepare(id: string) {
@@ -260,7 +271,9 @@ function PackageReader({ owner }: { owner: string }) {
           </Text>
         ) : null}
         <Text style={title}>{t('packages.saved')}</Text>
-        {!saved.length ? (
+        {!savedReady ? (
+          !error ? <Text accessibilityLiveRegion="polite" style={body}>{t('common:loading')}</Text> : null
+        ) : !saved.length ? (
           <Text style={body}>{t('packages.empty')}</Text>
         ) : (
           saved.map((row) => (
@@ -271,6 +284,7 @@ function PackageReader({ owner }: { owner: string }) {
               title={`${row.manifest.service.title} · ${row.manifest.annexName || row.manifest.scope.annexId}`}
               onPress={() => {
                 const current = ++selection.current
+                setSelectionLoading(false)
                 setContent(null)
                 setError('')
                 void nativeServicePackages
@@ -310,7 +324,8 @@ function PackageReader({ owner }: { owner: string }) {
                 onPress={() => void selectAnnex(row.id)}
               />
             ))}
-            {annex && !plans.length ? (
+            {selectionLoading ? <Text accessibilityLiveRegion="polite" style={body}>{t('common:loading')}</Text> : null}
+            {annex && !plans.length && !selectionLoading && !error ? (
               <Text style={body}>{t('packages.noPlans')}</Text>
             ) : null}
             {plans.map((row) => (

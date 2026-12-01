@@ -89,6 +89,7 @@ async function setup() {
     deny: () => {
       status = 403
     },
+    allow: () => { status = 200 },
     fail: () => {
       failResource = true
     },
@@ -145,6 +146,50 @@ it('denied revalidation removes the downloaded record, including staging', async
     app.repo.checkAccess(scope, new AbortController().signal),
   ).rejects.toMatchObject({ status: 403 })
   expect(app.rows.size).toBe(0)
+})
+it('keeps a rejected package inaccessible when file cleanup fails, until fresh authorization succeeds', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  const update = app.storage.update
+  app.storage.update = async () => { throw new Error('Storage unavailable') }
+  app.deny()
+  await expect(app.repo.checkAccess(scope, new AbortController().signal)).rejects.toMatchObject({ status: 403, cleanupFailed: true })
+  expect(app.rows.size).toBeGreaterThan(0)
+  await expect(app.repo.read(scope)).rejects.toMatchObject({ status: 403 })
+  expect(await app.repo.list()).toEqual([])
+  app.storage.update = update
+  app.allow()
+  await app.repo.checkAccess(scope, new AbortController().signal)
+  expect(await app.repo.read(scope)).not.toBeNull()
+})
+it('does not let a delayed successful access check undo a newer rejection', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  let finish!: (response: Response) => void
+  app.request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  const older = app.repo.checkAccess(scope, new AbortController().signal)
+  const rejected = expect(older).rejects.toMatchObject({ status: 403 })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  app.deny()
+  await expect(app.repo.checkAccess(scope, new AbortController().signal)).rejects.toMatchObject({ status: 403 })
+  finish(new Response(JSON.stringify(app.manifest)))
+  await rejected
+  await expect(app.repo.read(scope)).rejects.toMatchObject({ status: 403 })
+})
+
+it('does not return a disk read that completes after access was rejected', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  const raw = app.rows.get(packageKey(scope))!
+  let finish!: (raw: string) => void
+  app.storage.read = () => new Promise(resolve => { finish = resolve })
+  const reading = app.repo.read(scope)
+  const rejected = expect(reading).rejects.toMatchObject({ status: 403 })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  app.deny()
+  await expect(app.repo.checkAccess(scope, new AbortController().signal)).rejects.toMatchObject({ status: 403 })
+  finish(raw)
+  await rejected
 })
 it('account cleanup cancels a late resource before it can resurrect package storage', async () => {
   const app = await setup()

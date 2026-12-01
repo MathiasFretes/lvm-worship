@@ -26,6 +26,8 @@ export function createNativeServicePackages(options: {
 }) {
   const core = createServicePackages(options.storage, options.hash)
   const controllers = new Set<AbortController>()
+  const denied = new Set<string>()
+  const denialRevisions = new Map<string, number>()
   let generation = 0
   function invalidate() {
     ++generation
@@ -61,8 +63,15 @@ export function createNativeServicePackages(options: {
     scope: PackageScope,
     error: unknown,
   ): Promise<never> {
-    if ([401, 403, 404].includes((error as { status?: number }).status || 0))
-      await core.remove(scope)
+    const status = (error as { status?: number }).status
+    if ([401, 403, 404].includes(status || 0)) {
+      const key = packageKey(scope)
+      denied.add(key)
+      denialRevisions.set(key, (denialRevisions.get(key) || 0) + 1)
+      try { await core.remove(scope) } catch {
+        throw Object.assign(new Error('Package access denied; local cleanup failed'), { status, cleanupFailed: true })
+      }
+    }
     throw error
   }
   return {
@@ -70,8 +79,10 @@ export function createNativeServicePackages(options: {
     async read(scope: PackageScope) {
       const expected = generation
       active(scope, expected)
+      if (denied.has(packageKey(scope))) throw Object.assign(new Error('Package access denied'), { status: 403 })
       const result = await core.read(scope)
       active(scope, expected)
+      if (denied.has(packageKey(scope))) throw Object.assign(new Error('Package access denied'), { status: 403 })
       return result
     },
     async list() {
@@ -80,24 +91,28 @@ export function createNativeServicePackages(options: {
       if (!owner) return []
       const result = []
       for (const key of await options.storage.keys()) {
+        if (denied.has(key)) continue
         const [userId, churchId, annexId, serviceId] = JSON.parse(key)
         if (userId !== owner) continue
         const scope = { userId, churchId, annexId, serviceId }
         active(scope, expected)
         const content = await core.read(scope)
         active(scope, expected)
-        if (content) result.push(content)
+        if (content && !denied.has(key)) result.push(content)
       }
       return result
     },
     async checkAccess(scope: PackageScope, signal: AbortSignal) {
       const expected = generation
+      const revision = denialRevisions.get(packageKey(scope)) || 0
       try {
         active(scope, expected)
         const manifest: Manifest = await request(scope, signal)
         active(scope, expected)
         await verifyManifest(manifest, scope, options.hash)
         active(scope, expected)
+        if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw Object.assign(new Error('Package access changed'), { status: 403 })
+        denied.delete(packageKey(scope))
         return manifest
       } catch (error) {
         return authorizedFailure(scope, error)
@@ -110,6 +125,7 @@ export function createNativeServicePackages(options: {
     ) {
       const expected = generation,
         controller = new AbortController()
+      const revision = denialRevisions.get(packageKey(scope)) || 0
       const cancel = () => controller.abort()
       signal.addEventListener('abort', cancel, { once: true })
       if (signal.aborted) cancel()
@@ -120,7 +136,7 @@ export function createNativeServicePackages(options: {
           generation: options.uuid(),
           signal: controller.signal,
           isCurrent: () =>
-            expected === generation && options.currentUserId() === scope.userId,
+            expected === generation && options.currentUserId() === scope.userId && revision === (denialRevisions.get(packageKey(scope)) || 0),
           manifest: () => request(scope, controller.signal),
           resource: (hash) => request(scope, controller.signal, hash),
           onProgress,
@@ -130,6 +146,8 @@ export function createNativeServicePackages(options: {
           },
         })
         active(scope, expected)
+        if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw Object.assign(new Error('Package access changed'), { status: 403 })
+        denied.delete(packageKey(scope))
         return result
       } catch (error) {
         return authorizedFailure(scope, error)
