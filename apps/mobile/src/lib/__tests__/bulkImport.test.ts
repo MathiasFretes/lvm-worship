@@ -26,6 +26,8 @@ it('reads ChordPro metadata and reports malformed JSON, unknown fields, missing 
   expect(rows[1].errors).toEqual(['file'])
   expect(previewSongImport(file({ ...song, owner_id: 'other' }), [])[0].errors).toEqual(['fields'])
   expect(previewSongImport(file({ ...song, chordpro_content: '' }), [])[0].errors).toContain('chordpro_content')
+  expect(previewSongImport(file({ ...song, pptx_url: 'javascript:alert(1)' }), [])[0].errors).toContain('pptx_url')
+  expect(previewSongImport(file({ ...song, youtube_id: 'https://youtu.be/abcdefghijk' }), [])[0].form!.youtube_id).toBe('abcdefghijk')
   expect(() => previewSongImport(file(Array(101).fill(song)), [])).toThrow('bulk.limits')
   expect(() => previewSongImport([{ name: 'big.cho', text: '😀'.repeat(500001) }], [])).toThrow('bulk.limits')
 })

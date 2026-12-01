@@ -1,4 +1,4 @@
-import { BLANK_SONG_FORM, formToSongRow, validateSongForm, type SongForm } from './songAuthoring'
+import { BLANK_SONG_FORM, formToSongRow, normalizeYoutubeInput, validateSongForm, type SongForm } from './songAuthoring'
 import { normalizeSongQuery, plainSongLyrics } from './search'
 
 export type ImportRow = { number: number; name: string; form: SongForm | null; errors: string[]; duplicates: string[] }
@@ -38,9 +38,10 @@ function validate(value: unknown): { form: SongForm | null; errors: string[] } {
   const form = { ...BLANK_SONG_FORM, tags: [], ...raw } as SongForm
   const errors = Object.keys(validateSongForm(form))
   if (form.title.length > 300 || form.artist.length > 300) errors.push('length')
+  if (form.pptx_url && !/^(https:\/\/[^\s]+|\/[^/\s][^\s]*)$/.test(form.pptx_url)) errors.push('pptx_url')
   if (!/^(C|C#|Db|D|D#|Eb|E|F|F#|Gb|G|G#|Ab|A|A#|Bb|B)m?$/.test(form.default_key)) errors.push('default_key')
   if (form.chordpro_content.length > 100000 || !plainSongLyrics(form.chordpro_content).trim()) errors.push('chordpro_content')
-  return { form: errors.length ? null : form, errors: [...new Set(errors)] }
+  return { form: errors.length ? null : { ...form, youtube_id: normalizeYoutubeInput(form.youtube_id).id }, errors: [...new Set(errors)] }
 }
 
 /** Pure preview; candidates must already be scoped by the authenticated client. */
