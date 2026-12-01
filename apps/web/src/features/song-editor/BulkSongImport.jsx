@@ -82,7 +82,7 @@ function ImportContent({ accountId, songs, catalogReady }) {
     const link = document.createElement('a'); link.href = url; link.download = 'LVM-import-report.json'; link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  return <Card as="section">
+  return <Card as="section" className="lvm-bulk-import">
     <h2>{t('bulk.title')}</h2>
     <p>{t('bulk.hint')}</p>
     <p>{t('bulk.format')}</p>

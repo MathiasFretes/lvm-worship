@@ -32,6 +32,14 @@
   padding: var(--space-4);
 }
 .lvm-song-editor__finder { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.lvm-bulk-import.lvm-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.lvm-bulk-import li { margin-bottom: var(--space-3); }
 .lvm-song-editor__finder label { font-weight: 700; }
 .lvm-song-editor__finder input,
 .lvm-song-editor__fields input,
