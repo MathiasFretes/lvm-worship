@@ -1,5 +1,7 @@
 # Diagramas compartidos en Expo — 2026-12-01
 
+Actualización posterior: el lector se consolidó con las herramientas musicales en otra revisión de esta rama candidata. Ver [informe del 1 de diciembre](native-offline-consolidated-2026-12-01.md). Los SHA, límites y resultados siguientes describen su candidato histórico.
+
 Candidato funcional `867d07c07fe68afec414696964dedba653f934e8`, rama `claude/arrangement-selections-20261130`. Continúa el [cambio Web de orientación](left-handed-diagrams-2026-12-01.md).
 
 ## Implementación

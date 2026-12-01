@@ -1,5 +1,7 @@
 # Native service packages — development candidate
 
+Actualización posterior: el lector se consolidó con las herramientas musicales en otra revisión de esta rama candidata. Ver [informe del 1 de diciembre](native-offline-consolidated-2026-12-01.md). Los SHA, límites y resultados siguientes describen su candidato histórico.
+
 This extends phase 1 of the master plan. The Web → Service → Presenter acceptance evidence is recorded separately in Service's `docs/qa/phase1-connected-2026-11-30.md`. It does not certify the new native screen.
 
 ## Candidate implementation
