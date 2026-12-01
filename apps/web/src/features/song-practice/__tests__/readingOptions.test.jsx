@@ -19,7 +19,14 @@ function Reader() {
 
 describe('musician reading options', () => {
   beforeEach(() => localStorage.clear())
-  afterEach(cleanup)
+  afterEach(() => { cleanup(); vi.restoreAllMocks() })
+  it('reports that preferences are temporary when browser storage rejects a write', () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage denied') })
+    render(<Reader />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'simplify' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('settingsSaveError')
+    expect(screen.getByTestId('chart')).toHaveTextContent('C/E')
+  })
   it('persists presentation choices, keeps sus/add opt-in and never edits the arrangement', () => {
     const view = render(<Reader />)
     const chart = () => screen.getByTestId('chart').textContent

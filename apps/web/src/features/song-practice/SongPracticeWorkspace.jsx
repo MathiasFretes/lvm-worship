@@ -46,6 +46,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
   const close = useRef(null)
   const openButton = useRef(null)
   const [settings, setSettings] = useState(readingSettings)
+  const [settingsError, setSettingsError] = useState(false)
   const [capo, setCapo] = useState(() => Math.min(12, Math.max(0, Number(query.get('capo') ?? parsed?.meta?.capo) || 0)))
   const [tuning, setTuning] = useState(() => Math.min(0, Math.max(-4, Number(query.get('tuning')) || 0)))
   const [notation, setNotation] = useState(chordStyle)
@@ -66,7 +67,8 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
   const update = (key, value) => setSettings(previous => ({ ...previous, [key]: value }))
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)) } catch {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); setSettingsError(false) }
+    catch { setSettingsError(true) }
   }, [settings])
   useEffect(() => { onMusicSettingsChange?.({ capo, tuning }) }, [capo, tuning, onMusicSettingsChange])
   useEffect(() => {
@@ -215,6 +217,7 @@ export default function SongPracticeWorkspace({ songId, parsed, baseKey, toKey, 
   return <div ref={root} className="lvm-song-practice" style={{ '--lvm-practice-font-scale': settings.fontScale / 100, '--lvm-practice-diagram-scale': settings.diagramScale / 100, '--lvm-practice-column-height': settings.columnHeight / 100, '--lvm-practice-column-width': `${settings.columnWidth}%` }}>
     {!isNarrow && tools}
     <div className="song-practice__main">
+      {settingsError && <p role="alert">{t('settingsSaveError')}</p>}
       {children({ displayOptions, notation, showTabs: settings.showTabs, showStrumming: settings.showStrumming, fontScale: settings.fontScale, capo, tuning, beforeChart, afterChart: <>{columnPager}{settings.diagramsEnd && diagrams}</>, onChordSelect: settings.inlineDiagrams ? selectChord : undefined })}
       {notice && <p role="status">{notice}</p>}
     </div>

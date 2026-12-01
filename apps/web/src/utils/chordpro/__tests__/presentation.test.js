@@ -3,6 +3,7 @@ import { chordToDegrees, simplifyChord } from '@lavozmisionera/core/chordpro/pre
 import { formatChord } from '../solfege'
 import { transposeSymPrefer } from '..'
 import { transposeInstrumental } from '../../songs/instrumental'
+import { parseChordProOrLegacy } from '@lavozmisionera/core'
 
 describe('display-only musical notation', () => {
   it.each([
@@ -28,7 +29,7 @@ describe('display-only musical notation', () => {
     ['Cmaj9/E', 'C/E'], ['F#m11/A', 'F#m/A'], ['Dm7b5', 'Ddim'],
     ['Bø7', 'Bdim'], ['Cdim7', 'Cdim'], ['Caug7', 'Caug'],
     ['D7sus4/A', 'Dsus4/A'], ['Emadd9', 'Emadd9'], ['C5/G', 'C5/G'],
-    ['A Dios cantamos', 'A Dios cantamos'], ['C6/9', 'C6/9'],
+    ['A Dios cantamos', 'A Dios cantamos'], ['C6/9', 'C'],
     ['C7b5', 'C(b5)'], ['C7#5', 'C(#5)'], ['Cm7#5', 'Cm(#5)'],
   ])('simplifies %s without losing triad quality/bass', (chord, expected) => {
     expect(simplifyChord(chord)).toBe(expected)
@@ -47,5 +48,21 @@ describe('display-only musical notation', () => {
       .toEqual({ chords: ['5/7', '6m', '4add9'], repeat: 2 })
     expect(original.chords).toEqual(['D/F#', 'Em7', 'Cadd9'])
     expect(formatChord('Gmaj7/B', { style: 'solfege', simplify: true })).toBe('Sol/Si')
+  })
+
+  it('keeps 6/9 extensions and the final bass through transposition, solfege and degrees', () => {
+    expect(parseChordProOrLegacy('[C6/9/E]Letra original').sections[0].lines[0].chords[0].sym).toBe('C6/9/E')
+    expect(transposeSymPrefer('C6/9/E', 2)).toBe('D6/9/F#')
+    expect(formatChord('C6/9/E', { style: 'solfege' })).toBe('Do6/9/Mi')
+    expect(chordToDegrees('C6/9/E', 'C')).toBe('1(6/9)/3')
+    expect(simplifyChord('C6/9/E')).toBe('C/E')
+    expect(formatChord(transposeSymPrefer('C6/9/E', 2), { style: 'numbers', key: 'D', simplify: true })).toBe('1/3')
+  })
+
+  it('does not rewrite annotations, lyrics or malformed multi-bass symbols', () => {
+    for (const value of ['A Dios cantamos', 'C/E/G', 'Amazing', 'N.C.']) {
+      expect(transposeSymPrefer(value, 2)).toBe(value)
+      expect(formatChord(value, { style: 'solfege' })).toBe(value)
+    }
   })
 })

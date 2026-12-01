@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { formatChord, transposeInstrumental } from '@lavozmisionera/core'
+import { formatChord, transposeInstrumental, transposeSymPrefer } from '@lavozmisionera/core'
 import {
   CHORD_READING_KEY, DEFAULT_CHORD_READING, chordDisplayOptions,
   getChordReadingSnapshot, hydrateChordReading, setChordReadingOption,
@@ -16,6 +16,13 @@ function memory(raw: string | null = null) {
   }
 }
 describe('native chord reading preferences', () => {
+  it('keeps the final bass and 6/9 extension in the shared native display pipeline', () => {
+    const transposed = transposeSymPrefer('C6/9/E', 2)
+    expect(transposed).toBe('D6/9/F#')
+    expect(formatChord(transposed, chordDisplayOptions('letters', 'D', { ...DEFAULT_CHORD_READING, relativeDegrees: true }))).toBe('1(6/9)/3')
+    expect(formatChord(transposed, chordDisplayOptions('solfege', 'D'))).toBe('Re6/9/Fa#')
+    expect(formatChord('A Dios cantamos', chordDisplayOptions('solfege', 'D'))).toBe('A Dios cantamos')
+  })
   beforeEach(async () => { await hydrateChordReading(memory()) })
 
   it('starts with the original chart and no simplification', () => {

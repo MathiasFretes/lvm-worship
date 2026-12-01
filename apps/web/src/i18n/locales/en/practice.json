@@ -1,4 +1,5 @@
 {
+  "settingsSaveError": "These preferences could not be saved. They apply only to this session; reopening may restore the previous choices.",
   "_meta": {
     "needsReview": true,
     "reviewer": "",

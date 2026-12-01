@@ -1,4 +1,5 @@
 {
+  "settingsSaveError": "No se pudieron guardar estas preferencias. Se aplican solo a esta sesión; al reabrir podrían volver las anteriores.",
   "_meta": {
     "needsReview": true,
     "reviewer": "",

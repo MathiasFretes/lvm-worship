@@ -3,12 +3,10 @@ const PITCH = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const LETTERS = 'CDEFGAB'
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
 const MINOR = [0, 2, 3, 5, 7, 8, 10]
-const NOTE = '([A-G])([#b]{0,2})'
-// An entire token must be a chord; unknown annotations pass through unchanged.
-const CHORD = new RegExp(`^${NOTE}((?:(?:maj|min|dim|aug|sus|add|m|M|ø|°|\\+|-)|[0-9#b(),])*)(?:/${NOTE})?$`)
+import { parseChordSymbol } from './symbol'
 
 function parse(symbol) {
-  return CHORD.exec(String(symbol ?? ''))
+  return parseChordSymbol(symbol)
 }
 function accidental(value) {
   return [...value].reduce((total, char) => total + (char === '#' ? 1 : -1), 0)
@@ -31,7 +29,8 @@ export function chordToDegrees(symbol, keyName) {
   const chord = parse(symbol), key = keyParts(keyName)
   if (!chord || !key) return symbol
   const [, letter, acc, quality, bass, bassAcc] = chord
-  return degree(letter, acc, key) + quality + (bass ? '/' + degree(bass, bassAcc, key) : '')
+  const extension = quality.includes('/') ? `(${quality})` : quality
+  return degree(letter, acc, key) + extension + (bass ? '/' + degree(bass, bassAcc, key) : '')
 }
 
 /** Keep triad quality and bass. sus/add remain unless explicitly requested. */
@@ -43,7 +42,7 @@ export function simplifyChord(symbol, { simplifySus = false, simplifyAdd = false
   if (/^(?:m7b5|ø)/.test(quality)) triad = 'dim'
   else if (/^(?:dim|°)/.test(quality)) triad = 'dim'
   else if (/^(?:aug|\+)/.test(quality)) triad = 'aug'
-  else if (/^(?:min|m(?!aj)|-)/.test(quality)) triad = 'm'
+  else if (/^(?:Min|min|m(?!aj)|-)/.test(quality)) triad = 'm'
   else if (/^5$/.test(quality)) triad = '5'
   if (triad !== 'dim' && /b5/.test(quality)) triad += '(b5)'
   if (triad !== 'aug' && /#5/.test(quality)) triad += '(#5)'
