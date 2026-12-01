@@ -13,6 +13,14 @@ function marker(value: Record<string, unknown>): string | undefined {
   return id as string | undefined
 }
 export const revalidationRequired = () => Object.assign(new Error('Package needs fresh authorization'), { status: 428, requiresRevalidation: true })
+export function localPackageState(raw: string): 'saved' | 'incomplete' | 'revalidation' | 'unreadable' {
+  try {
+    const value = state(raw)
+    if (marker(value) !== undefined) return 'revalidation'
+    for (const item of [value.active, value.staging]) if (item !== null && (typeof item !== 'object' || Array.isArray(item))) return 'unreadable'
+    return value.active === null ? 'incomplete' : 'saved'
+  } catch { return 'unreadable' }
+}
 
 /** Write-ahead marker: a failed deletion cannot restore a known-rejected package on restart. */
 export function createNativePackageAccess(storage: PackageStorage) {

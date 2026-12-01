@@ -7,6 +7,7 @@ import {
 } from '@lavozmisionera/core/setlists/servicePackages'
 import { createNativeServicePackages } from '../nativeServicePackages'
 import { createWorshipExchangeRepository } from '@lavozmisionera/core/setlists/worshipExchange'
+import { createNativePackageAccess } from '../nativePackageAccess'
 
 const scope = {
   userId: '00000000-0000-4000-8000-000000000001',
@@ -262,6 +263,94 @@ it('restores the prior offline grant after an ordinary network failure', async (
   app.request.mockRejectedValueOnce(new Error('Offline'))
   await expect(app.repo.checkAccess(scope, new AbortController().signal)).rejects.toThrow('Offline')
   expect(await app.reopen().read(scope)).toEqual(saved)
+})
+
+it('inventories only local control metadata for this account, without returning private content', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  const other = packageKey({ ...scope, userId: '00000000-0000-4000-8000-000000000002' })
+  app.rows.set(other, 'unreadable private content from another account')
+  const entries = await app.repo.localEntries()
+  expect(entries).toHaveLength(1)
+  expect(entries[0].scope).toEqual(scope)
+  expect(entries[0].state).toBe('saved')
+  expect(entries[0].recordBytes).toBeGreaterThan(Buffer.byteLength(app.rows.get(packageKey(scope))!))
+  expect(Object.keys(entries[0]).sort()).toEqual(['recordBytes', 'scope', 'state'])
+  expect(JSON.stringify(entries)).not.toContain('Texto original')
+  await app.repo.remove(scope)
+  expect(await app.repo.localEntries()).toEqual([])
+  expect(app.rows.get(other)).toBe('unreadable private content from another account')
+})
+
+it('allows explicit removal of interrupted, blocked and malformed records without contacting the API', async () => {
+  const app = await setup()
+  app.fail()
+  await expect(app.repo.prepare(scope, new AbortController().signal)).rejects.toThrow('Offline')
+  expect((await app.repo.localEntries())[0].state).toBe('incomplete')
+  await createNativePackageAccess(app.storage).begin(packageKey(scope), 'blocked-check', () => undefined)
+  expect((await app.repo.localEntries())[0].state).toBe('revalidation')
+  const calls = app.request.mock.calls.length
+  await app.repo.remove(scope)
+  expect(await app.repo.localEntries()).toEqual([])
+  app.rows.set(packageKey(scope), '{broken local record')
+  expect((await app.repo.localEntries())[0].state).toBe('unreadable')
+  await app.repo.remove(scope)
+  expect(await app.repo.read(scope)).toBeNull()
+  expect(app.request.mock.calls.length).toBe(calls)
+})
+
+it('deletion cancels the matching preparation and a delayed resource never recreates the download', async () => {
+  const app = await setup()
+  let finish!: (response: Response) => void
+  app.request.mockImplementationOnce(async () => new Response(JSON.stringify(app.manifest)))
+    .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  const preparing = app.repo.prepare(scope, new AbortController().signal)
+  const rejected = expect(preparing).rejects.toMatchObject({ name: 'AbortError' })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  await app.repo.remove(scope)
+  finish(new Response(JSON.stringify(content)))
+  await rejected
+  expect(await app.repo.read(scope)).toBeNull()
+  expect(await app.repo.localEntries()).toEqual([])
+})
+
+it('a delayed access check cannot restore a package explicitly removed by the user', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  let finish!: (response: Response) => void
+  app.request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  const checking = app.repo.checkAccess(scope, new AbortController().signal)
+  const rejected = expect(checking).rejects.toMatchObject({ name: 'AbortError' })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  await app.repo.remove(scope)
+  finish(new Response(JSON.stringify(app.manifest)))
+  await rejected
+  expect(await app.repo.read(scope)).toBeNull()
+})
+
+it('deleting one download does not cancel a preparation of another service', async () => {
+  const app = await setup()
+  const otherScope = { ...scope, serviceId: 'other' }
+  const { sha256: _digest, ...original } = app.manifest
+  const payload = { ...original, scope: otherScope, service: { ...original.service, id: otherScope.serviceId } }
+  const otherManifest = { ...payload, sha256: await hash(payload) }
+  const pending = new Map<string, { finish(response: Response): void; signal: AbortSignal }>()
+  app.request.mockImplementation(async (path, init) => {
+    const id = path.includes('/services/other/') ? 'other' : 'first'
+    if (path.endsWith('/offline')) return new Response(JSON.stringify(id === 'other' ? otherManifest : app.manifest))
+    return new Promise(resolve => { pending.set(id, { finish: resolve, signal: init.signal as AbortSignal }) })
+  })
+  const first = app.repo.prepare(scope, new AbortController().signal)
+  const rejected = expect(first).rejects.toMatchObject({ name: 'AbortError' })
+  const second = app.repo.prepare(otherScope, new AbortController().signal)
+  await vi.waitFor(() => expect(pending.size).toBe(2))
+  await app.repo.remove(scope)
+  expect(pending.get('first')!.signal.aborted).toBe(true)
+  expect(pending.get('other')!.signal.aborted).toBe(false)
+  for (const value of pending.values()) value.finish(new Response(JSON.stringify(content)))
+  await rejected
+  expect((await second).manifest.scope).toEqual(otherScope)
+  expect((await app.repo.localEntries()).map(entry => entry.scope.serviceId)).toEqual(['other'])
 })
 
 it('retains an interrupted access marker across restart until a fresh check completes', async () => {

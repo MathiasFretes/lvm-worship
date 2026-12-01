@@ -6,7 +6,9 @@ import {
   type Manifest,
   type PackageScope,
 } from '@lavozmisionera/core/setlists/servicePackages'
-import { createNativePackageAccess, revalidationRequired } from './nativePackageAccess'
+import { createNativePackageAccess, localPackageState, revalidationRequired } from './nativePackageAccess'
+
+export type LocalPackageEntry = { scope: PackageScope; state: ReturnType<typeof localPackageState>; recordBytes: number }
 
 export type PackageStorage = {
   read(key: string): Promise<string | null>
@@ -27,14 +29,14 @@ export function createNativeServicePackages(options: {
 }) {
   const access = createNativePackageAccess(options.storage)
   const core = createServicePackages(access.coreStorage, options.hash)
-  const controllers = new Set<AbortController>()
+  const controllers = new Map<AbortController, string>()
   const denied = new Set<string>()
   const denialRevisions = new Map<string, number>()
   const unavailable = new Set<string>()
   let generation = 0
   function invalidate() {
     ++generation
-    for (const controller of controllers) controller.abort()
+    for (const controller of controllers.keys()) controller.abort()
   }
   function active(scope: PackageScope, expected = generation) {
     packageKey(scope)
@@ -90,26 +92,48 @@ export function createNativeServicePackages(options: {
     }
     throw error
   }
-  async function readable(scope: PackageScope, expected: number) {
+  async function readable(scope: PackageScope, expected: number, revision: number) {
     active(scope, expected)
     const key = packageKey(scope)
     if (denied.has(key)) throw Object.assign(new Error('Package access denied'), { status: 403 })
+    if (revision !== (denialRevisions.get(key) || 0)) throw Object.assign(new Error('Package removed while reading'), { name: 'AbortError' })
     if (unavailable.has(key)) throw revalidationRequired()
     const pending = await access.pending(key)
     active(scope, expected)
     if (denied.has(key)) throw Object.assign(new Error('Package access denied'), { status: 403 })
+    if (revision !== (denialRevisions.get(key) || 0)) throw Object.assign(new Error('Package removed while reading'), { name: 'AbortError' })
     if (pending || unavailable.has(key)) throw revalidationRequired()
   }
   async function read(scope: PackageScope) {
     const expected = generation
-    await readable(scope, expected)
+    const revision = denialRevisions.get(packageKey(scope)) || 0
+    await readable(scope, expected, revision)
     const result = await core.read(scope)
-    await readable(scope, expected)
+    await readable(scope, expected, revision)
     return result
   }
   return {
     invalidate,
     read,
+    async localEntries(): Promise<LocalPackageEntry[]> {
+      const owner = options.currentUserId(), expected = generation
+      if (!owner) return []
+      const result: LocalPackageEntry[] = []
+      for (const key of await options.storage.keys()) {
+        const [userId, churchId, annexId, serviceId] = JSON.parse(key)
+        if (userId !== owner) continue
+        const scope = { userId, churchId, annexId, serviceId }
+        active(scope, expected)
+        const revision = denialRevisions.get(key) || 0
+        const raw = await options.storage.read(key)
+        active(scope, expected)
+        if (raw === null || revision !== (denialRevisions.get(key) || 0)) continue
+        // File-store v1 serializes exactly this envelope; superseded/partial files are excluded.
+        const recordBytes = new TextEncoder().encode(JSON.stringify({ version: 1, key, raw })).length
+        result.push({ scope, state: denied.has(key) || unavailable.has(key) ? 'revalidation' : localPackageState(raw), recordBytes })
+      }
+      return result
+    },
     async list(onRevalidationRequired?: () => void) {
       const owner = options.currentUserId(),
         expected = generation
@@ -143,7 +167,7 @@ export function createNativeServicePackages(options: {
         active(scope, expected)
         await verifyManifest(manifest, scope, options.hash)
         active(scope, expected)
-        if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw Object.assign(new Error('Package access changed'), { status: 403 })
+        if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw denied.has(packageKey(scope)) ? Object.assign(new Error('Package access changed'), { status: 403 }) : Object.assign(new Error('Package removed during validation'), { name: 'AbortError' })
         await access.finish(attempt, true, () => active(scope, expected))
         denied.delete(packageKey(scope))
         unavailable.delete(packageKey(scope))
@@ -164,7 +188,7 @@ export function createNativeServicePackages(options: {
       const cancel = () => controller.abort()
       signal.addEventListener('abort', cancel, { once: true })
       if (signal.aborted) cancel()
-      controllers.add(controller)
+      controllers.set(controller, packageKey(scope))
       try {
         active(scope, expected)
         attempt = await access.begin(packageKey(scope), options.uuid(), () => active(scope, expected))
@@ -182,7 +206,7 @@ export function createNativeServicePackages(options: {
           },
         })
         active(scope, expected)
-        if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw Object.assign(new Error('Package access changed'), { status: 403 })
+        if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw denied.has(packageKey(scope)) ? Object.assign(new Error('Package access changed'), { status: 403 }) : Object.assign(new Error('Package removed during preparation'), { name: 'AbortError' })
         await access.finish(attempt, true, () => active(scope, expected))
         denied.delete(packageKey(scope))
         unavailable.delete(packageKey(scope))
@@ -196,7 +220,13 @@ export function createNativeServicePackages(options: {
     },
     async remove(scope: PackageScope) {
       active(scope)
-      await core.remove(scope)
+      const key = packageKey(scope)
+      denialRevisions.set(key, (denialRevisions.get(key) || 0) + 1)
+      for (const [controller, pendingKey] of controllers) if (pendingKey === key) controller.abort()
+      await options.storage.update(key, () => { active(scope); return null })
+      active(scope)
+      denied.delete(key)
+      unavailable.delete(key)
     },
     async clearAccount(ownerId: string) {
       invalidate()

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { AppState, ScrollView, Text, View } from 'react-native'
+import { Alert, AppState, ScrollView, Text, View } from 'react-native'
 import { Stack } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import {
   serviceFromPackage,
+  packageKey,
   type PackageContent,
   type PackageScope,
 } from '@lavozmisionera/core/setlists/servicePackages'
@@ -22,6 +23,7 @@ import {
   waitForNativePackageCleanup,
 } from '../lib/servicePackages'
 import { uuidv4 } from '../lib/uuid'
+import type { LocalPackageEntry } from '../lib/nativeServicePackages'
 
 type Named = { id: string; name: string; status?: string }
 type Plan = { id: string; service: { title: string } }
@@ -50,6 +52,8 @@ function PackageReader({ owner }: { owner: string }) {
     [content, setContent] = useState<PackageContent | null>(null)
   const [savedReady, setSavedReady] = useState(false)
   const [needsRevalidation, setNeedsRevalidation] = useState(false)
+  const [localEntries, setLocalEntries] = useState<LocalPackageEntry[]>([])
+  const [removing, setRemoving] = useState(false)
   const [selectionLoading, setSelectionLoading] = useState(false)
   const [churches, setChurches] = useState<Named[]>([]),
     [annexes, setAnnexes] = useState<Named[]>([]),
@@ -69,6 +73,8 @@ function PackageReader({ owner }: { owner: string }) {
     title = { ...body, fontWeight: '700' as const }
   async function list() {
     await waitForNativePackageCleanup()
+    const inventory = await nativeServicePackages.localEntries()
+    if (mounted.current) setLocalEntries(inventory)
     let blocked = false
     const rows = await nativeServicePackages.list(() => { blocked = true })
     if (mounted.current) {
@@ -208,7 +214,7 @@ function PackageReader({ owner }: { owner: string }) {
     }
   }
   async function prepare(id: string) {
-    if (busy) return
+    if (busy || removing) return
     const abort = new AbortController()
     controller.current = abort
     setBusy(true)
@@ -259,6 +265,28 @@ function PackageReader({ owner }: { owner: string }) {
       try { if (file?.exists) file.delete() } catch (e) { failure(e) }
     }
   }
+  function confirmRemove(scope: PackageScope) {
+    if (busy || removing) return
+    Alert.alert(t('packages.removeLocalTitle'), t('packages.removeLocalMessage'), [
+      { text: t('common:cancel'), style: 'cancel' },
+      { text: t('packages.remove'), style: 'destructive', onPress: () => { void removeLocal(scope) } },
+    ])
+  }
+  async function removeLocal(scope: PackageScope) {
+    if (busy || removing) return
+    ++selection.current
+    setRemoving(true)
+    setError('')
+    try {
+      await nativeServicePackages.remove(scope)
+      if (mounted.current) {
+        if (content && packageKey(content.manifest.scope) === packageKey(scope)) setContent(null)
+        await list()
+      }
+    } catch (e) { failure(e) } finally {
+      if (mounted.current) setRemoving(false)
+    }
+  }
   return (
     <Screen>
       <Stack.Screen options={{ title: t('packages.title') }} />
@@ -276,6 +304,7 @@ function PackageReader({ owner }: { owner: string }) {
           </Text>
         ) : null}
         <Text style={title}>{t('packages.saved')}</Text>
+        {removing ? <Text accessibilityLiveRegion="polite" style={body}>{t('packages.removing')}</Text> : null}
         {needsRevalidation ? <Text accessibilityRole="alert" style={body}>{t('packages.revalidationRequired')}</Text> : null}
         {!savedReady ? (
           !error ? <Text accessibilityLiveRegion="polite" style={body}>{t('common:loading')}</Text> : null
@@ -286,7 +315,7 @@ function PackageReader({ owner }: { owner: string }) {
             <Button
               key={JSON.stringify(row.manifest.scope)}
               variant="secondary"
-              disabled={busy}
+              disabled={busy || removing}
               title={`${row.manifest.service.title} · ${row.manifest.annexName || row.manifest.scope.annexId}`}
               onPress={() => {
                 const current = ++selection.current
@@ -304,6 +333,15 @@ function PackageReader({ owner }: { owner: string }) {
             />
           ))
         )}
+        {localEntries.length ? <Card style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
+          <Text style={title}>{t('packages.storage')}</Text>
+          <Text style={body}>{t('packages.storageSummary', { count: localEntries.length, size: Math.ceil(localEntries.reduce((sum, entry) => sum + entry.recordBytes, 0) / 1024) })}</Text>
+          {localEntries.map(entry => <View key={packageKey(entry.scope)} style={{ gap: theme.spacing.sm }}>
+            <Text style={body}>{t(`packages.localState.${entry.state}`)}</Text>
+            <Text selectable style={body}>{entry.scope.serviceId}</Text>
+            <Button title={t('packages.remove')} accessibilityLabel={t('packages.removeLocalLabel', { service: entry.scope.serviceId })} variant="secondary" disabled={busy || removing} onPress={() => confirmRemove(entry.scope)} />
+          </View>)}
+        </Card> : null}
         {!usesVpsBackend ? (
           <Text style={body}>{t('packages.requiresVps')}</Text>
         ) : online ? (
@@ -314,7 +352,7 @@ function PackageReader({ owner }: { owner: string }) {
                 key={row.id}
                 variant="secondary"
                 title={`${church === row.id ? '✓ ' : ''}${row.name}`}
-                disabled={busy}
+                disabled={busy || removing}
                 onPress={() => void selectChurch(row.id)}
               />
             ))}
@@ -326,7 +364,7 @@ function PackageReader({ owner }: { owner: string }) {
                 key={row.id}
                 variant="secondary"
                 title={`${annex === row.id ? '✓ ' : ''}${row.name}`}
-                disabled={busy}
+                disabled={busy || removing}
                 onPress={() => void selectAnnex(row.id)}
               />
             ))}
@@ -338,7 +376,7 @@ function PackageReader({ owner }: { owner: string }) {
               <Button
                 key={row.id}
                 title={t('packages.download', { name: row.service.title })}
-                disabled={busy}
+                disabled={busy || removing}
                 onPress={() => void prepare(row.id)}
               />
             ))}
@@ -371,22 +409,13 @@ function PackageReader({ owner }: { owner: string }) {
             <Button
               title={t('packages.export')}
               onPress={() => void share()}
-              disabled={busy}
+              disabled={busy || removing}
             />
             <Button
               title={t('packages.remove')}
               variant="secondary"
-              disabled={busy}
-              onPress={() => {
-                const scope = content.manifest.scope
-                void nativeServicePackages
-                  .remove(scope)
-                  .then(async () => {
-                    setContent(null)
-                    await list()
-                  })
-                  .catch(failure)
-              }}
+              disabled={busy || removing}
+              onPress={() => confirmRemove(content.manifest.scope)}
             />
             {content.manifest.resources.map((descriptor) => {
               const item = content.resources[descriptor.sha256] as {
