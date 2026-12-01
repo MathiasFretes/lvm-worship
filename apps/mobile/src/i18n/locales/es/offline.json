@@ -57,6 +57,7 @@
     "conflictError": "El culto cambió durante la descarga. Volvé a intentarlo.",
     "error": "No se pudo completar la operación. Comprobá la conexión y el espacio disponible.",
     "signOutWarning": "Se retirarán las descargas privadas de cultos de este dispositivo. Si tenés cambios musicales sin enviar, quedarán guardados solo en este dispositivo para esta misma cuenta; no se enviarán ni descartarán al cerrar sesión. No borres los datos de la app antes de recuperarlos.",
+    "revalidationRequired": "Este paquete necesita validar el acceso nuevamente. Conectate y descargalo otra vez. Si una comprobación quedó interrumpida o falló el almacenamiento, no se mostrará su contenido hasta validarlo.",
     "clearError": "No se pudieron retirar todos los paquetes de la cuenta anterior. No se mostrarán con otra cuenta; revisá el almacenamiento antes de descargar nuevamente."
   }
 }

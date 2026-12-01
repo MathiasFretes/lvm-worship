@@ -70,15 +70,17 @@ async function setup() {
     if (failResource) throw new Error('Offline')
     return new Response(JSON.stringify(content))
   })
-  const repo = createNativeServicePackages({
+  const reopen = () => createNativeServicePackages({
     storage,
     hash,
     currentUserId: () => owner,
     request,
     uuid: () => String(Math.random()),
   })
+  const repo = reopen()
   return {
     repo,
+    reopen,
     rows,
     request,
     manifest,
@@ -151,16 +153,23 @@ it('keeps a rejected package inaccessible when file cleanup fails, until fresh a
   const app = await setup()
   await app.repo.prepare(scope, new AbortController().signal)
   const update = app.storage.update
-  app.storage.update = async () => { throw new Error('Storage unavailable') }
+  app.storage.update = async (key, change) => {
+    const next = change(app.rows.get(key) ?? null)
+    if (next === null) throw new Error('Storage unavailable')
+    await update(key, () => next)
+  }
   app.deny()
   await expect(app.repo.checkAccess(scope, new AbortController().signal)).rejects.toMatchObject({ status: 403, cleanupFailed: true })
   expect(app.rows.size).toBeGreaterThan(0)
   await expect(app.repo.read(scope)).rejects.toMatchObject({ status: 403 })
   expect(await app.repo.list()).toEqual([])
+  const restarted = app.reopen()
+  await expect(restarted.read(scope)).rejects.toMatchObject({ status: 428, requiresRevalidation: true })
+  expect(await restarted.list()).toEqual([])
   app.storage.update = update
   app.allow()
-  await app.repo.checkAccess(scope, new AbortController().signal)
-  expect(await app.repo.read(scope)).not.toBeNull()
+  await restarted.checkAccess(scope, new AbortController().signal)
+  expect(await restarted.read(scope)).not.toBeNull()
 })
 it('does not let a delayed successful access check undo a newer rejection', async () => {
   const app = await setup()
@@ -182,7 +191,13 @@ it('does not return a disk read that completes after access was rejected', async
   await app.repo.prepare(scope, new AbortController().signal)
   const raw = app.rows.get(packageKey(scope))!
   let finish!: (raw: string) => void
-  app.storage.read = () => new Promise(resolve => { finish = resolve })
+  const read = app.storage.read
+  let first = true
+  app.storage.read = key => {
+    if (!first) return read(key)
+    first = false
+    return new Promise(resolve => { finish = resolve })
+  }
   const reading = app.repo.read(scope)
   const rejected = expect(reading).rejects.toMatchObject({ status: 403 })
   await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
@@ -236,8 +251,31 @@ it('does not report success when durable storage fails', async () => {
   }
   await expect(
     app.repo.prepare(scope, new AbortController().signal),
-  ).rejects.toThrow('Storage full')
+  ).rejects.toMatchObject({ status: 503, requiresRevalidation: true })
   expect(app.rows.size).toBe(0)
+  expect(app.request).not.toHaveBeenCalled()
+})
+
+it('restores the prior offline grant after an ordinary network failure', async () => {
+  const app = await setup()
+  const saved = await app.repo.prepare(scope, new AbortController().signal)
+  app.request.mockRejectedValueOnce(new Error('Offline'))
+  await expect(app.repo.checkAccess(scope, new AbortController().signal)).rejects.toThrow('Offline')
+  expect(await app.reopen().read(scope)).toEqual(saved)
+})
+
+it('retains an interrupted access marker across restart until a fresh check completes', async () => {
+  const app = await setup()
+  await app.repo.prepare(scope, new AbortController().signal)
+  let finish!: (response: Response) => void
+  app.request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  const pending = app.repo.checkAccess(scope, new AbortController().signal)
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  const restarted = app.reopen()
+  await expect(restarted.read(scope)).rejects.toMatchObject({ status: 428 })
+  finish(new Response(JSON.stringify(app.manifest)))
+  await pending
+  expect(await restarted.read(scope)).not.toBeNull()
 })
 it('does not return old-account content when identity changes during the final disk commit', async () => {
   const app = await setup(),

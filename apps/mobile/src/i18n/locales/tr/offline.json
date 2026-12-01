@@ -57,6 +57,7 @@
     "conflictError": "The service changed during download. Try again.",
     "error": "The operation could not finish. Check your connection and available storage.",
     "signOutWarning": "Private service downloads will be removed from this device. Any unsent musical changes remain only on this device for this same account; signing out does not send or discard them. Do not clear app data before recovering them.",
+    "revalidationRequired": "This package needs a fresh access check. Connect and download it again. If a check was interrupted or storage failed, its content stays hidden until validation succeeds.",
     "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again."
   }
 }

@@ -6,6 +6,7 @@ import {
   type Manifest,
   type PackageScope,
 } from '@lavozmisionera/core/setlists/servicePackages'
+import { createNativePackageAccess, revalidationRequired } from './nativePackageAccess'
 
 export type PackageStorage = {
   read(key: string): Promise<string | null>
@@ -24,10 +25,12 @@ export function createNativeServicePackages(options: {
   request(path: string, init: RequestInit): Promise<Response>
   uuid(): string
 }) {
-  const core = createServicePackages(options.storage, options.hash)
+  const access = createNativePackageAccess(options.storage)
+  const core = createServicePackages(access.coreStorage, options.hash)
   const controllers = new Set<AbortController>()
   const denied = new Set<string>()
   const denialRevisions = new Map<string, number>()
+  const unavailable = new Set<string>()
   let generation = 0
   function invalidate() {
     ++generation
@@ -39,6 +42,19 @@ export function createNativeServicePackages(options: {
       throw Object.assign(new Error('Package account changed'), {
         name: 'AbortError',
       })
+  }
+  async function restoreAfterFailure(scope: PackageScope, expected: number, attempt: Awaited<ReturnType<typeof access.begin>> | undefined, error: unknown) {
+    if ([401, 403, 404].includes((error as { status?: number }).status || 0)) return error
+    if (expected !== generation || options.currentUserId() !== scope.userId) return error
+    if (!attempt) {
+      unavailable.add(packageKey(scope))
+      return Object.assign(new Error('Could not persist package access check'), { status: 503, requiresRevalidation: true })
+    }
+    try { await access.finish(attempt, false, () => active(scope, expected)) } catch {
+      unavailable.add(packageKey(scope))
+      return revalidationRequired()
+    }
+    return error
   }
   async function request(
     scope: PackageScope,
@@ -74,48 +90,66 @@ export function createNativeServicePackages(options: {
     }
     throw error
   }
+  async function readable(scope: PackageScope, expected: number) {
+    active(scope, expected)
+    const key = packageKey(scope)
+    if (denied.has(key)) throw Object.assign(new Error('Package access denied'), { status: 403 })
+    if (unavailable.has(key)) throw revalidationRequired()
+    const pending = await access.pending(key)
+    active(scope, expected)
+    if (denied.has(key)) throw Object.assign(new Error('Package access denied'), { status: 403 })
+    if (pending || unavailable.has(key)) throw revalidationRequired()
+  }
+  async function read(scope: PackageScope) {
+    const expected = generation
+    await readable(scope, expected)
+    const result = await core.read(scope)
+    await readable(scope, expected)
+    return result
+  }
   return {
     invalidate,
-    async read(scope: PackageScope) {
-      const expected = generation
-      active(scope, expected)
-      if (denied.has(packageKey(scope))) throw Object.assign(new Error('Package access denied'), { status: 403 })
-      const result = await core.read(scope)
-      active(scope, expected)
-      if (denied.has(packageKey(scope))) throw Object.assign(new Error('Package access denied'), { status: 403 })
-      return result
-    },
-    async list() {
+    read,
+    async list(onRevalidationRequired?: () => void) {
       const owner = options.currentUserId(),
         expected = generation
       if (!owner) return []
       const result = []
       for (const key of await options.storage.keys()) {
-        if (denied.has(key)) continue
         const [userId, churchId, annexId, serviceId] = JSON.parse(key)
         if (userId !== owner) continue
         const scope = { userId, churchId, annexId, serviceId }
         active(scope, expected)
-        const content = await core.read(scope)
-        active(scope, expected)
-        if (content && !denied.has(key)) result.push(content)
+        try {
+          const content = await read(scope)
+          active(scope, expected)
+          if (content) result.push(content)
+        } catch (error) {
+          active(scope, expected)
+          if ([403, 428].includes((error as { status?: number }).status || 0)) onRevalidationRequired?.()
+          else throw error
+        }
       }
       return result
     },
     async checkAccess(scope: PackageScope, signal: AbortSignal) {
       const expected = generation
       const revision = denialRevisions.get(packageKey(scope)) || 0
+      let attempt: Awaited<ReturnType<typeof access.begin>> | undefined
       try {
         active(scope, expected)
+        attempt = await access.begin(packageKey(scope), options.uuid(), () => active(scope, expected))
         const manifest: Manifest = await request(scope, signal)
         active(scope, expected)
         await verifyManifest(manifest, scope, options.hash)
         active(scope, expected)
         if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw Object.assign(new Error('Package access changed'), { status: 403 })
+        await access.finish(attempt, true, () => active(scope, expected))
         denied.delete(packageKey(scope))
+        unavailable.delete(packageKey(scope))
         return manifest
       } catch (error) {
-        return authorizedFailure(scope, error)
+        return authorizedFailure(scope, await restoreAfterFailure(scope, expected, attempt, error))
       }
     },
     async prepare(
@@ -126,12 +160,14 @@ export function createNativeServicePackages(options: {
       const expected = generation,
         controller = new AbortController()
       const revision = denialRevisions.get(packageKey(scope)) || 0
+      let attempt: Awaited<ReturnType<typeof access.begin>> | undefined
       const cancel = () => controller.abort()
       signal.addEventListener('abort', cancel, { once: true })
       if (signal.aborted) cancel()
       controllers.add(controller)
       try {
         active(scope, expected)
+        attempt = await access.begin(packageKey(scope), options.uuid(), () => active(scope, expected))
         const result = await core.prepare(scope, {
           generation: options.uuid(),
           signal: controller.signal,
@@ -147,10 +183,12 @@ export function createNativeServicePackages(options: {
         })
         active(scope, expected)
         if (revision !== (denialRevisions.get(packageKey(scope)) || 0)) throw Object.assign(new Error('Package access changed'), { status: 403 })
+        await access.finish(attempt, true, () => active(scope, expected))
         denied.delete(packageKey(scope))
+        unavailable.delete(packageKey(scope))
         return result
       } catch (error) {
-        return authorizedFailure(scope, error)
+        return authorizedFailure(scope, await restoreAfterFailure(scope, expected, attempt, error))
       } finally {
         controllers.delete(controller)
         signal.removeEventListener('abort', cancel)

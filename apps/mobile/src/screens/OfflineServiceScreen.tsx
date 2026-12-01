@@ -49,6 +49,7 @@ function PackageReader({ owner }: { owner: string }) {
   const [saved, setSaved] = useState<PackageContent[]>([]),
     [content, setContent] = useState<PackageContent | null>(null)
   const [savedReady, setSavedReady] = useState(false)
+  const [needsRevalidation, setNeedsRevalidation] = useState(false)
   const [selectionLoading, setSelectionLoading] = useState(false)
   const [churches, setChurches] = useState<Named[]>([]),
     [annexes, setAnnexes] = useState<Named[]>([]),
@@ -68,10 +69,12 @@ function PackageReader({ owner }: { owner: string }) {
     title = { ...body, fontWeight: '700' as const }
   async function list() {
     await waitForNativePackageCleanup()
-    const rows = await nativeServicePackages.list()
+    let blocked = false
+    const rows = await nativeServicePackages.list(() => { blocked = true })
     if (mounted.current) {
       setSaved(rows)
       setSavedReady(true)
+      setNeedsRevalidation(blocked)
     }
   }
   function failure(e: unknown) {
@@ -79,7 +82,9 @@ function PackageReader({ owner }: { owner: string }) {
     const status = (e as { status?: number }).status
     setError(
       t(
-        status === 401
+        (e as { requiresRevalidation?: boolean }).requiresRevalidation
+          ? 'packages.revalidationRequired'
+          : status === 401
           ? 'packages.sessionError'
           : status === 403 || status === 404
             ? 'packages.permissionError'
@@ -133,7 +138,7 @@ function PackageReader({ owner }: { owner: string }) {
         )
       } catch (e) {
         if (abort.signal.aborted) return
-        if ([401, 403, 404].includes((e as { status?: number }).status || 0)) {
+        if ([401, 403, 404, 428].includes((e as { status?: number }).status || 0) || (e as { requiresRevalidation?: boolean }).requiresRevalidation) {
           setContent(null)
           try {
             await list()
@@ -271,9 +276,10 @@ function PackageReader({ owner }: { owner: string }) {
           </Text>
         ) : null}
         <Text style={title}>{t('packages.saved')}</Text>
+        {needsRevalidation ? <Text accessibilityRole="alert" style={body}>{t('packages.revalidationRequired')}</Text> : null}
         {!savedReady ? (
           !error ? <Text accessibilityLiveRegion="polite" style={body}>{t('common:loading')}</Text> : null
-        ) : !saved.length ? (
+        ) : !saved.length && !needsRevalidation ? (
           <Text style={body}>{t('packages.empty')}</Text>
         ) : (
           saved.map((row) => (
