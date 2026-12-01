@@ -44,11 +44,12 @@ export function simplifyChord(symbol, { simplifySus = false, simplifyAdd = false
   else if (/^(?:aug|\+)/.test(quality)) triad = 'aug'
   else if (/^(?:Min|min|m(?!aj)|-)/.test(quality)) triad = 'm'
   else if (/^5$/.test(quality)) triad = '5'
-  if (triad !== 'dim' && /b5/.test(quality)) triad += '(b5)'
-  if (triad !== 'aug' && /#5/.test(quality)) triad += '(#5)'
-  const sus = quality.match(/sus[24]?/)
-  const add = quality.match(/add(?:2|4|6|9|11|13)/)
-  if (sus && !simplifySus) triad += sus[0]
-  if (add && !simplifyAdd) triad += add[0]
+  const triadModifiers = quality.replace(/add[#b]?\d+|sus[24]?/g, '')
+  if (triad !== 'dim' && /b5/.test(triadModifiers)) triad += '(b5)'
+  if (triad !== 'aug' && /#5/.test(triadModifiers)) triad += '(#5)'
+  const sus = quality.match(/sus[24]?/g)
+  const add = quality.match(/add[#b]?\d+/g)
+  if (sus && !simplifySus) triad += [...new Set(sus)].join('')
+  if (add && !simplifyAdd) triad += [...new Set(add)].join('')
   return letter + acc + triad + (bass ? '/' + bass + bassAcc : '')
 }

@@ -39,6 +39,10 @@ describe('display-only musical notation', () => {
     expect(simplifyChord('D7sus4/A', { simplifySus: true })).toBe('D/A')
     expect(simplifyChord('Emadd9', { simplifyAdd: true })).toBe('Em')
     expect(simplifyChord('C7sus4add9', { simplifySus: true })).toBe('Cadd9')
+    expect(simplifyChord('Cmaj7add#11/E')).toBe('Cadd#11/E')
+    expect(simplifyChord('C7add9add13')).toBe('Cadd9add13')
+    expect(simplifyChord('C7addb5')).toBe('Caddb5')
+    expect(simplifyChord('Cmaj7add#11/E', { simplifyAdd: true })).toBe('C/E')
   })
 
   it('transposes root/bass before relative formatting and leaves input immutable', () => {
