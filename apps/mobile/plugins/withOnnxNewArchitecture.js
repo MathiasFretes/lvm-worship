@@ -4,6 +4,25 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { withDangerousMod } = require('@expo/config-plugins')
 
+function patchOnnxAndroidAlignment(source) {
+  const eol = source.includes('\r\n') ? '\r\n' : '\n'
+  const text = source.replaceAll('\r\n', '\n')
+  const patch = `# LVM_ONNX_16KB_ALIGNMENT: NDK r27 linker defaults are 4 KB.
+target_link_options(onnxruntimejsi PRIVATE
+  "-Wl,-z,max-page-size=16384"
+  "-Wl,-z,common-page-size=16384"
+)
+
+`
+  if (text.includes('LVM_ONNX_16KB_ALIGNMENT')) {
+    if (!text.includes(patch)) throw new Error('Review the existing ONNX 16 KB alignment patch')
+    return source
+  }
+  const anchor = 'target_link_libraries(\n  onnxruntimejsi\n'
+  if (!text.includes('  onnxruntimejsi SHARED\n') || text.split(anchor).length !== 2) throw new Error('ONNX CMake target changed; review 16 KB alignment')
+  return text.replace(anchor, patch + anchor).replaceAll('\n', eol)
+}
+
 function packageRoot(projectRoot) {
   const file = require.resolve('onnxruntime-react-native/package.json', { paths: [projectRoot] })
   if (JSON.parse(fs.readFileSync(file, 'utf8')).version !== '1.24.3') throw new Error('Review the ONNX new-architecture patch before upgrading ONNX Runtime')
@@ -25,6 +44,8 @@ module.exports = function withOnnxNewArchitecture(config) {
     if (!gradle.includes(comparison) && !gradle.includes('REACT_NATIVE_MINOR_VERSION < 71')) throw new Error('ONNX Gradle version check changed')
     fs.writeFileSync(gradleFile, gradle.replace(comparison, 'REACT_NATIVE_MINOR_VERSION < 71')
       .replaceAll('onnxruntime-android:latest.integration@aar', 'onnxruntime-android:1.24.3@aar'))
+    const cmakeFile = path.join(packageRoot(cfg.modRequest.projectRoot), 'android/CMakeLists.txt')
+    fs.writeFileSync(cmakeFile, patchOnnxAndroidAlignment(fs.readFileSync(cmakeFile, 'utf8')))
     return cfg
   }])
   return withDangerousMod(config, ['ios', cfg => {
@@ -69,3 +90,5 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) { return @(env != nullptr); }
     return cfg
   }])
 }
+
+module.exports.patchOnnxAndroidAlignment = patchOnnxAndroidAlignment
