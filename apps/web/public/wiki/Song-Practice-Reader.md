@@ -91,3 +91,14 @@ not itself start rehearsal or acquire a lease.
 
 [Current implementation, reproducible browser checks and limits](evidence/rehearsal-screen-awake-2026-12-01.md).
 This is a phase 3 increment, not a completed stage/pedal certification.
+
+## Worship stage keyboard navigation (2 December 2026 candidate)
+
+The separate Worship stage screen now supports configurable previous/next song,
+page and section keys, with a device preference to disable shortcuts. Fields,
+buttons, dialogs, editable content and system key combinations retain their normal
+keyboard behavior. One-column reading uses vertical flow; columns page horizontally.
+This increment applies to Worship stage mode, not automatically to this individual
+song reader or Expo. A keyboard test does not certify a physical Bluetooth pedal.
+
+[Implementation, regressions and real browser evidence](evidence/rehearsal-navigation-2026-12-02.md).
