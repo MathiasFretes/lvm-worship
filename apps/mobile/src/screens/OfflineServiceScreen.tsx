@@ -24,6 +24,7 @@ import {
 } from '../lib/servicePackages'
 import { uuidv4 } from '../lib/uuid'
 import type { LocalPackageEntry } from '../lib/nativeServicePackages'
+import { coalescePackageRevalidation, createLatestPackageListing, type LatestPackageListing } from '../lib/latestPackageListing'
 
 type Named = { id: string; name: string; status?: string }
 type Plan = { id: string; service: { title: string } }
@@ -66,22 +67,21 @@ function PackageReader({ owner }: { owner: string }) {
   const controller = useRef<AbortController | null>(null),
     mounted = useRef(true),
     selection = useRef(0)
+  const listing = useRef<LatestPackageListing | null>(null)
+  if (!listing.current) listing.current = createLatestPackageListing<LocalPackageEntry, PackageContent>({
+    inventory: async () => { await waitForNativePackageCleanup(); return nativeServicePackages.localEntries() },
+    read: blocked => nativeServicePackages.list(blocked),
+    isActive: () => mounted.current,
+    onInventory: setLocalEntries,
+    onContent: (rows, blocked) => { setSaved(rows); setSavedReady(true); setNeedsRevalidation(blocked) },
+  })
   const body = {
       color: theme.colors.ink,
       fontSize: theme.typography.body.fontSize,
     },
     title = { ...body, fontWeight: '700' as const }
   async function list() {
-    await waitForNativePackageCleanup()
-    const inventory = await nativeServicePackages.localEntries()
-    if (mounted.current) setLocalEntries(inventory)
-    let blocked = false
-    const rows = await nativeServicePackages.list(() => { blocked = true })
-    if (mounted.current) {
-      setSaved(rows)
-      setSavedReady(true)
-      setNeedsRevalidation(blocked)
-    }
+    await listing.current!.refresh()
   }
   function failure(e: unknown) {
     if (!mounted.current || (e as Error).name === 'AbortError') return
@@ -118,6 +118,7 @@ function PackageReader({ owner }: { owner: string }) {
     void list().catch(failure)
     return () => {
       mounted.current = false
+      listing.current?.invalidate()
       controller.current?.abort()
     }
   }, [])
@@ -136,12 +137,13 @@ function PackageReader({ owner }: { owner: string }) {
   useEffect(() => {
     if (!content || !online || !usesVpsBackend) return
     const abort = new AbortController()
-    const check = async () => {
+    const check = coalescePackageRevalidation(async () => {
       try {
         await nativeServicePackages.checkAccess(
           content.manifest.scope,
           abort.signal,
         )
+        if (!abort.signal.aborted) await list()
       } catch (e) {
         if (abort.signal.aborted) return
         if ([401, 403, 404, 428].includes((e as { status?: number }).status || 0) || (e as { requiresRevalidation?: boolean }).requiresRevalidation) {
@@ -155,7 +157,7 @@ function PackageReader({ owner }: { owner: string }) {
         }
         failure(e)
       }
-    }
+    }, () => !abort.signal.aborted)
     void check()
     const listener = AppState.addEventListener('change', (state) => {
       if (state === 'active') void check()

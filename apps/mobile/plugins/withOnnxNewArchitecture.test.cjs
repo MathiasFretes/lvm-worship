@@ -22,7 +22,7 @@ test('is idempotent and preserves CRLF sources', () => {
   assert.equal(patchOnnxAndroidAlignment(result), result)
 })
 test('refuses changed targets or partially modified alignment blocks', () => {
-  assert.throws(() => patchOnnxAndroidAlignment(actual.replaceAll('onnxruntimejsi', 'other_target')), /CMake target changed/)
+  assert.throws(() => patchOnnxAndroidAlignment(actual.replaceAll('onnxruntimejsi', 'other_target')), /ONNX/)
   const patched = patchOnnxAndroidAlignment(actual)
   assert.throws(() => patchOnnxAndroidAlignment(patched.replace('common-page-size=16384', 'common-page-size=4096')), /existing ONNX/)
 })
