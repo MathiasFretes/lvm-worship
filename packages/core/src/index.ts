@@ -52,6 +52,7 @@ export * from './setlists/limits'
 export * from './setlists/offlineSetlists'
 export * from './setlists/arrangementVersions'
 export * from './setlists/arrangementPicker'
+export * from './songs/rehearsalNavigation'
 
 // Live sessions: fresh code generation + row queries + Realtime subscription
 export * from './sessions/sessionCode'

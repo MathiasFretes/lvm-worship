@@ -82,5 +82,37 @@
     "unavailable": "No se pudo mantener la pantalla encendida o se denegó el permiso. Podés seguir leyendo.",
     "unsupported": "Este navegador no permite mantener la pantalla encendida.",
     "retry": "Reintentar"
+  },
+  "navigation": {
+    "title": "Teclado y pedales de teclado",
+    "hint": "Dale foco a la lectura para navegar. Los atajos se desactivan en campos, botones y diálogos. El pedal debe enviar teclas; la conexión Bluetooth se gestiona desde tu dispositivo.",
+    "enabled": "Activar atajos de lectura",
+    "reading": "Lectura de ensayo",
+    "noKey": "Sin tecla",
+    "saveError": "No se pudieron guardar los atajos. Estos cambios se aplican solo a esta sesión.",
+    "actions": {
+      "previousSong": "Canción anterior",
+      "nextSong": "Canción siguiente",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente",
+      "previousSection": "Sección anterior",
+      "nextSection": "Sección siguiente"
+    },
+    "keys": {
+      "ArrowLeft": "Flecha izquierda",
+      "ArrowRight": "Flecha derecha",
+      "ArrowUp": "Flecha arriba",
+      "ArrowDown": "Flecha abajo",
+      "PageUp": "Re Pág",
+      "PageDown": "Av Pág",
+      "Space": "Espacio",
+      "Enter": "Enter",
+      "Home": "Inicio",
+      "End": "Fin",
+      "n": "N",
+      "p": "P",
+      "j": "J",
+      "k": "K"
+    }
   }
 }

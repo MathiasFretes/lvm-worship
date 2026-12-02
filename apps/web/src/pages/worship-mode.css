@@ -29,6 +29,10 @@
 .lvm-worship-content { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--space-4); line-height: 1.4; column-count: var(--worship-columns); column-gap: var(--space-5); }
 .lvm-worship-section { break-inside: avoid; max-width: 75rem; margin-inline: auto; }
 .lvm-worship-section .section { margin-block: var(--space-3) var(--space-2); font-size: 1em; }
+.lvm-worship-content:focus-visible, .lvm-worship-section[aria-current='location'] { outline: var(--lvm-focus-size) solid var(--lvm-primary); outline-offset: calc(-1 * var(--lvm-focus-size)); }
+.lvm-worship-key-settings { display: grid; gap: var(--space-3); border: var(--lvm-focus-size) solid var(--lvm-separator); padding: var(--space-3); }
+.lvm-worship-key-settings label { flex-wrap: wrap; }
+.lvm-worship-key-settings select { min-width: 0; max-width: 100%; }
 
 .lvm-worship-control, .lvm-worship-panel button, .lvm-worship-empty button {
   display: inline-flex;
@@ -69,7 +73,7 @@
   .lvm-worship-header { padding: var(--space-2); }
   .lvm-worship-heading__line { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); }
   .lvm-worship-heading__line time, .lvm-worship-timer { font-size: .75em; }
-  .lvm-worship-content { column-count: 1; padding: var(--space-3); }
+  .lvm-worship-content { column-count: auto; padding: var(--space-3); }
   .lvm-worship-toolbar { justify-content: space-between; gap: var(--space-1); padding: var(--space-2) calc(var(--space-1) + var(--safe-b)); }
   .lvm-worship-toolbar .lvm-worship-control { padding-inline: var(--space-2); }
   .lvm-worship-position { font-size: .75em; }

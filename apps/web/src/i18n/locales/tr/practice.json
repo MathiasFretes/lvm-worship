@@ -82,5 +82,37 @@
     "unavailable": "Screen-on protection is unavailable or was denied. Reading remains available.",
     "unsupported": "This browser does not support screen-on protection.",
     "retry": "Try again"
+  },
+  "navigation": {
+    "title": "Keyboard and keyboard pedals",
+    "hint": "Focus the reading area to navigate. Shortcuts are inactive in fields, buttons and dialogs. A pedal must send keyboard keys; Bluetooth pairing is managed by your device.",
+    "enabled": "Enable reading shortcuts",
+    "reading": "Rehearsal reading area",
+    "noKey": "No key",
+    "saveError": "Reading shortcuts could not be saved. These changes apply only to this session.",
+    "actions": {
+      "previousSong": "Previous song",
+      "nextSong": "Next song",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "previousSection": "Previous section",
+      "nextSection": "Next section"
+    },
+    "keys": {
+      "ArrowLeft": "Left arrow",
+      "ArrowRight": "Right arrow",
+      "ArrowUp": "Up arrow",
+      "ArrowDown": "Down arrow",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Space": "Space",
+      "Enter": "Enter",
+      "Home": "Home",
+      "End": "End",
+      "n": "N",
+      "p": "P",
+      "j": "J",
+      "k": "K"
+    }
   }
 }
