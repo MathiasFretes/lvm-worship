@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "reviewer": "LVM Worship · native review pending",
-    "reviewedAt": "2026-10-07",
+    "reviewer": null,
+    "reviewedAt": null,
     "needsReview": true
   },
   "banner": "오프라인 상태지만 이 기기에 저장한 콘텐츠는 계속 이용할 수 있어요.",
@@ -70,6 +70,9 @@
       "revalidation": "Needs access validation",
       "unreadable": "Unreadable local record"
     },
-    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again."
+    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again.",
+    "editorPreparing": "오프라인 음악 편집기를 준비하는 중…",
+    "openEditor": "음악 편집기 열기",
+    "editorUnavailable": "리더는 저장되었습니다. 음악 편집기를 준비하려면 권한이 있는 계정으로 연결한 후 이 패키지를 다시 여세요."
   }
 }

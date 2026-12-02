@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "reviewer": "LVM Worship · native review pending",
-    "reviewedAt": "2026-10-07",
+    "reviewer": null,
+    "reviewedAt": null,
     "needsReview": true
   },
   "banner": "Estás sin conexión, pero todo lo guardado en este dispositivo sigue disponible.",
@@ -70,6 +70,9 @@
       "revalidation": "Requiere validar el acceso",
       "unreadable": "Registro local ilegible"
     },
-    "clearError": "No se pudieron retirar todos los paquetes de la cuenta anterior. No se mostrarán con otra cuenta; revisá el almacenamiento antes de descargar nuevamente."
+    "clearError": "No se pudieron retirar todos los paquetes de la cuenta anterior. No se mostrarán con otra cuenta; revisá el almacenamiento antes de descargar nuevamente.",
+    "editorPreparing": "Preparando el editor musical sin conexión…",
+    "openEditor": "Abrir editor musical",
+    "editorUnavailable": "El lector está guardado. Para preparar el editor musical, conectate con una cuenta autorizada y volvé a abrir este paquete."
   }
 }

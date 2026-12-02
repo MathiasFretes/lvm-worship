@@ -242,6 +242,18 @@ export function createWorshipExchangeRepository(options: Options) {
       return { ...state, draft, generation: state.generation + 1 }
     })
   }
+  /** Seed only an untouched journal; a download never replaces a musician's work. */
+  async function initializeOfflineEntries(entries: WorshipEntry[], serviceRevision: number, setlistId: string) {
+    return change(state => {
+      if (!state.draft || !state.exchange) throw error('Worship context is unavailable', 428)
+      if (state.pending || state.generation || state.draft.entries.length || state.exchange.plan) return state
+      if (!state.exchange.canPrepare) throw error('Worship preparation is not available', 403)
+      if (state.exchange.serviceRevision !== serviceRevision || state.exchange.context.setlistId !== setlistId) throw error('The downloaded Service changed', 409)
+      const draft = { ...state.draft, entries: clone(entries) }
+      validateDraft(draft)
+      return { ...state, draft, generation: 1 }
+    })
+  }
   async function queue() {
     return change(state => {
       if (state.pending) throw error('A Worship operation is already pending', 409)
@@ -288,7 +300,7 @@ export function createWorshipExchangeRepository(options: Options) {
     if (flight) return Promise.reject(error('A Worship request is still running', 409))
     return change(state => ({ ...state, pending: null, conflict: null }))
   }
-  return { scope, read, refresh, edit, replaceEntries, queue, flush, cancelPending,
+  return { scope, read, refresh, edit, replaceEntries, initializeOfflineEntries, queue, flush, cancelPending,
     dispose() { disposed = true; controllers.forEach(controller => controller.abort()); controllers.clear() },
   }
 }

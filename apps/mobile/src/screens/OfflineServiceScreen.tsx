@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, AppState, ScrollView, Text, View } from 'react-native'
-import { Stack } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
@@ -25,6 +25,9 @@ import {
 import { uuidv4 } from '../lib/uuid'
 import type { LocalPackageEntry } from '../lib/nativeServicePackages'
 import { coalescePackageRevalidation, createLatestPackageListing, type LatestPackageListing } from '../lib/latestPackageListing'
+import { connectedWorshipRoute } from '../lib/connectedWorshipRoute'
+import { openConnectedWorship } from '../lib/connectedWorship'
+import { offlineWorshipEditorReady, prepareOfflineWorshipEditor } from '../lib/offlineWorshipEditor'
 
 type Named = { id: string; name: string; status?: string }
 type Plan = { id: string; service: { title: string } }
@@ -48,7 +51,8 @@ export default function OfflineServiceScreen() {
 function PackageReader({ owner }: { owner: string }) {
   const theme = useTheme(),
     { t } = useTranslation('offline'),
-    online = useIsOnline()
+    online = useIsOnline(),
+    router = useRouter()
   const [saved, setSaved] = useState<PackageContent[]>([]),
     [content, setContent] = useState<PackageContent | null>(null)
   const [savedReady, setSavedReady] = useState(false)
@@ -56,6 +60,7 @@ function PackageReader({ owner }: { owner: string }) {
   const [localEntries, setLocalEntries] = useState<LocalPackageEntry[]>([])
   const [removing, setRemoving] = useState(false)
   const [selectionLoading, setSelectionLoading] = useState(false)
+  const [editor, setEditor] = useState({ key: '', ready: false, preparing: false, failed: false })
   const [churches, setChurches] = useState<Named[]>([]),
     [annexes, setAnnexes] = useState<Named[]>([]),
     [plans, setPlans] = useState<Plan[]>([])
@@ -134,6 +139,23 @@ function PackageReader({ owner }: { owner: string }) {
       active = false
     }
   }, [online])
+  useEffect(() => {
+    if (!content) { setEditor({ key: '', ready: false, preparing: false, failed: false }); return }
+    const key = content.manifest.sha256
+    const scope = connectedWorshipRoute(owner, content.manifest.scope)!
+    const repo = openConnectedWorship(scope)
+    let active = true
+    setEditor({ key, ready: false, preparing: true, failed: false })
+    void (async () => {
+      try {
+        const saved = online ? await prepareOfflineWorshipEditor(content, repo, uuidv4) : await repo.read()
+        if (active) setEditor({ key, ready: offlineWorshipEditorReady(saved), preparing: false, failed: false })
+      } catch {
+        if (active) setEditor({ key, ready: false, preparing: false, failed: true })
+      }
+    })()
+    return () => { active = false; repo.dispose() }
+  }, [content?.manifest.sha256, online, owner])
   useEffect(() => {
     if (!content || !online || !usesVpsBackend) return
     const abort = new AbortController()
@@ -408,6 +430,13 @@ function PackageReader({ owner }: { owner: string }) {
               })}
             </Text>
             <Text style={body}>{content.manifest.rights.credit}</Text>
+            {editor.key === content.manifest.sha256 && editor.preparing ? <Text accessibilityLiveRegion="polite" style={body}>{t('packages.editorPreparing')}</Text> : null}
+            {editor.key === content.manifest.sha256 && editor.ready ? <Button
+              title={t('packages.openEditor')}
+              variant="secondary"
+              disabled={busy || removing}
+              onPress={() => router.push({ pathname: '/setlist/service', params: { churchId: content.manifest.scope.churchId, annexId: content.manifest.scope.annexId, serviceId: content.manifest.scope.serviceId } })}
+            /> : !editor.preparing ? <Text accessibilityRole={editor.failed ? 'alert' : undefined} style={body}>{t('packages.editorUnavailable')}</Text> : null}
             <Button
               title={t('packages.export')}
               onPress={() => void share()}

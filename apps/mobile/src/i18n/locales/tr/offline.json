@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "reviewer": "LVM Worship · native review pending",
-    "reviewedAt": "2026-10-07",
+    "reviewer": null,
+    "reviewedAt": null,
     "needsReview": true
   },
   "banner": "Çevrimdışısınız; bu cihaza kaydettikleriniz yine de kullanılabilir.",
@@ -70,6 +70,9 @@
       "revalidation": "Needs access validation",
       "unreadable": "Unreadable local record"
     },
-    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again."
+    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again.",
+    "editorPreparing": "Çevrimdışı müzik düzenleyicisi hazırlanıyor…",
+    "openEditor": "Müzik düzenleyicisini aç",
+    "editorUnavailable": "Okuyucu kaydedildi. Müzik düzenleyicisini hazırlamak için yetkili bir hesapla bağlanıp bu paketi yeniden açın."
   }
 }

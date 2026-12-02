@@ -69,6 +69,9 @@
       "revalidation": "Needs access validation",
       "unreadable": "Unreadable local record"
     },
-    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again."
+    "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again.",
+    "editorPreparing": "Preparing offline musical editor…",
+    "openEditor": "Open musical editor",
+    "editorUnavailable": "The reader is saved. To prepare the musical editor, connect with an authorized account and reopen this package."
   }
 }
