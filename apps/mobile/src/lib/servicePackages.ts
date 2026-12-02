@@ -5,9 +5,14 @@ import { nativePackageStorage } from './nativePackageFiles'
 import { getCurrentUserSnapshot, subscribeCurrentUser } from './currentUser'
 import { deviceApiRequest, usesVpsBackend } from './supabase'
 import { uuidv4 } from './uuid'
+import { localStorageIO } from './worshipJournalStorage'
 
 export const nativeServicePackages = createNativeServicePackages({
-  storage: nativePackageStorage,
+  storage: {
+    read: key => localStorageIO(() => nativePackageStorage.read(key)),
+    keys: () => localStorageIO(() => nativePackageStorage.keys()),
+    update: (key, change) => localStorageIO(() => nativePackageStorage.update(key, change)),
+  },
   hash: (value) =>
     Crypto.digestStringAsync(
       Crypto.CryptoDigestAlgorithm.SHA256,

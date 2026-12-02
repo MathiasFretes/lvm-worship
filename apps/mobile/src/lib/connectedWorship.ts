@@ -5,6 +5,10 @@ import { deviceApiRequest, usesVpsBackend } from './supabase'
 import { uuidv4 } from './uuid'
 import { createArrangementCatalog } from '@lavozmisionera/core/setlists/arrangementVersions'
 import { createNativeDraftRecovery } from '@lavozmisionera/core/setlists/nativeDraftRecovery'
+import { createWorshipJournalStorage } from './worshipJournalStorage'
+
+// Keep one shared identity: the journal's existing per-storage serialization uses it.
+const journalStorage = createWorshipJournalStorage(AsyncStorage)
 
 export function openNativeDraftRecovery(scope: WorshipScope, isActive: () => boolean) {
   return createNativeDraftRecovery({ scope, storage: AsyncStorage, uuid: uuidv4,
@@ -16,7 +20,7 @@ export function openConnectedWorship(scope: WorshipScope) {
   if (!usesVpsBackend) throw new Error('Connected Worship requires the VPS device client')
   return createWorshipExchangeRepository({
     scope,
-    storage: AsyncStorage,
+    storage: journalStorage,
     request: deviceApiRequest,
     uuid: uuidv4,
     isActive: () => getCurrentUserSnapshot().user?.id === scope.userId,

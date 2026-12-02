@@ -28,6 +28,7 @@ import { coalescePackageRevalidation, createLatestPackageListing, type LatestPac
 import { connectedWorshipRoute } from '../lib/connectedWorshipRoute'
 import { openConnectedWorship } from '../lib/connectedWorship'
 import { offlineWorshipEditorReady, prepareOfflineWorshipEditor } from '../lib/offlineWorshipEditor'
+import { isConnectionFailure } from '../lib/connectedWorshipErrors'
 
 type Named = { id: string; name: string; status?: string }
 type Plan = { id: string; service: { title: string } }
@@ -101,7 +102,11 @@ function PackageReader({ owner }: { owner: string }) {
             ? 'packages.permissionError'
             : status === 409
               ? 'packages.conflictError'
-              : 'packages.error',
+              : (e as { kind?: string }).kind === 'storage'
+                ? 'packages.storageError'
+                : isConnectionFailure(e)
+                  ? 'packages.connectionError'
+                  : 'packages.error',
       ) + ((e as { cleanupFailed?: boolean }).cleanupFailed ? ` ${t('packages.error')}` : ''),
     )
   }

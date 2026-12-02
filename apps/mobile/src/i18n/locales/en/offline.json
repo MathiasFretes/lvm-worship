@@ -72,6 +72,8 @@
     "clearError": "Some previous account packages could not be removed. They will not be shown to another account; check storage before downloading again.",
     "editorPreparing": "Preparing offline musical editor…",
     "openEditor": "Open musical editor",
-    "editorUnavailable": "The reader is saved. To prepare the musical editor, connect with an authorized account and reopen this package."
+    "editorUnavailable": "The reader is saved. To prepare the musical editor, connect with an authorized account and reopen this package.",
+    "connectionError": "The server could not be reached. You can keep reading stored packages and retry when the connection returns.",
+    "storageError": "Could not read or save the download on this device. Check available storage and storage access. A new download has not been confirmed."
   }
 }

@@ -16,6 +16,7 @@ import KeyPickerSheet from '../components/setlist/KeyPickerSheet'
 import ArrangementPickerSheet from '../components/setlist/ArrangementPickerSheet'
 import NativeDraftRecoverySheet from '../components/setlist/NativeDraftRecoverySheet'
 import { openConnectedWorship } from '../lib/connectedWorship'
+import { connectedWorshipFailure } from '../lib/connectedWorshipErrors'
 import { useSongList, type Song } from '../lib/useSongList'
 import { exportServiceDraft } from '../lib/worshipServiceDraft'
 import { uuidv4 } from '../lib/uuid'
@@ -54,8 +55,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
       if (!current.conflict && current.pending) adopt(repo, await repo.flush())
     } catch (error) {
       if (repository.current === repo) {
-        const status = (error as { status?: number }).status
-        setFailure(status === 409 ? 'service.connected.conflict' : status === 401 || status === 403 || status === 404 ? 'service.connected.noAccess' : 'service.connected.sendError')
+        setFailure(connectedWorshipFailure(error, 'sendError'))
         try { adopt(repo, await repo.read()) } catch { /* Keep the last visible, scoped copy. */ }
       }
     } finally {
@@ -77,12 +77,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
         adopt(repo, saved)
         if (!saved.exchange) adopt(repo, await repo.refresh())
         else if (saved.pending && !saved.conflict) await send(repo)
-      } catch (error) {
-        if (repository.current === repo) {
-          const status = (error as { status?: number }).status
-          setFailure(status === 401 || status === 403 || status === 404 ? 'service.connected.noAccess' : status === 409 ? 'service.arrangements.scopeChanged' : 'service.connected.loadError')
-        }
-      }
+      } catch (error) { if (repository.current === repo) setFailure(connectedWorshipFailure(error, 'loadError', true)) }
       finally { if (repository.current === repo) setLoading(false) }
     })()
     const reconnect = () => { void send(repo) }
@@ -105,7 +100,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
     if (!repo || syncing) return
     setSyncing(true); setFailure('')
     try { adopt(repo, await repo.refresh()) }
-    catch { if (repository.current === repo) setFailure('service.connected.loadError') }
+    catch (error) { if (repository.current === repo) setFailure(connectedWorshipFailure(error, 'loadError', true)) }
     finally { if (repository.current === repo) setSyncing(false) }
   }
   async function cancel() {
@@ -183,7 +178,7 @@ export default function ConnectedServiceRepertoireScreen({ scope }: { scope: Wor
           </View>}
         </View>)}
         {!draft.entries.length && <Text style={{ color: theme.colors.sec }}>{t('builder.addHintPhone')}</Text>}
-      </> : loading ? <ActivityIndicator color={theme.colors.accent} /> : <Text style={{ color: theme.colors.sec }}>{t('service.connected.noContext')}</Text>}
+      </> : loading ? <ActivityIndicator color={theme.colors.accent} /> : !failure ? <Text style={{ color: theme.colors.sec }}>{t('service.connected.noContext')}</Text> : null}
       {status ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.sec }}>{t(status)}</Text> : null}
       {failure ? <Text accessibilityRole="alert" style={{ color: theme.colors.ink }}>{t(failure)}</Text> : null}
       {catalog.error && adding ? <Text accessibilityRole="alert" style={{ color: theme.colors.ink }}>{t(catalog.error)}</Text> : null}

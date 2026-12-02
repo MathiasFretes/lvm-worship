@@ -1,5 +1,9 @@
 {
-  "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
+  "_meta": {
+    "reviewer": "",
+    "reviewedAt": "",
+    "needsReview": true
+  },
   "service": {
     "recovery": {
       "title": "Recuperar borrador anterior",
@@ -43,11 +47,16 @@
       "local": "Tus cambios están guardados en este dispositivo.",
       "sent": "Enviado a LVM Service para revisión.",
       "conflict": "Este culto cambió. Tu repertorio local está a salvo. Cancelá el envío pendiente, actualizá el contexto, revisá y volvé a enviar.",
-      "sendError": "No se pudo enviar el repertorio. Tu copia local está a salvo. Revisá tu conexión y reintentá.",
-      "loadError": "No se pudo actualizar el contexto de Service. Se conserva el trabajo local. Revisá tu conexión y reintentá.",
+      "sendError": "No se pudo enviar el repertorio. Se conserva tu copia local. Reintentá o pedí ayuda.",
+      "loadError": "No se pudo actualizar el contexto de Service. Se conserva el trabajo local. Reintentá o pedí ayuda.",
       "noAccess": "Este culto no está disponible o cambiaron tus permisos. Se conserva tu repertorio local.",
+      "permissionDenied": "No tenés permiso para acceder a este culto. Pedí acceso al responsable de tu iglesia. Se conserva tu repertorio local.",
+      "sessionExpired": "Tu sesión ya no es válida. Volvé a iniciar sesión. Se conserva tu repertorio local.",
+      "unavailable": "Este culto no está disponible. Pedí un enlace actualizado al responsable de tu iglesia. Se conserva tu repertorio local.",
       "noContext": "Conectate para cargar este culto por primera vez.",
-      "invalidLink": "Este enlace de Service no está disponible. Abrí un nuevo enlace de preparación desde LVM Service."
+      "invalidLink": "Este enlace de Service no está disponible. Abrí un nuevo enlace de preparación desde LVM Service.",
+      "connectionError": "No se pudo conectar con el servidor. Se conserva tu repertorio local. Revisá tu conexión y reintentá.",
+      "storageError": "No se pudo leer o guardar el repertorio en este dispositivo. No se confirmó el guardado. Revisá el espacio disponible antes de cerrar la app."
     },
     "title": "Repertorio de LVM Service",
     "import": "Importar contexto de Service",
