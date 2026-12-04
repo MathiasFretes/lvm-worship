@@ -265,6 +265,8 @@ export function createWorshipExchangeRepository(options: Options) {
       if (JSON.stringify(plan).length > 200000) throw error('Worship proposal is too large')
       const selections: Selection[] | undefined = state.draft.entries.some(entry => entry.arrangement)
         ? state.draft.entries.map((entry, index) => entry.arrangement ? { version: entry.arrangement, key: entry.toKey } : { song: plan.songs[index], key: null }) : undefined
+      // The version-selection endpoint derives its name from Service, not the draft.
+      if (selections) plan.name = state.exchange.context.name
       const operation: Operation = { id, generation: state.generation, ...(selections ? { selections } : {}), input: { plan, revision: state.exchange.revision, serviceRevision: state.exchange.serviceRevision } }
       if (selections) arrangementCommand(operation)
       return { ...state, pending: operation, conflict: null }
@@ -283,7 +285,9 @@ export function createWorshipExchangeRepository(options: Options) {
       throw failure
     }
     if (exchange.revision !== operation.input.revision + 1 || exchange.serviceRevision !== operation.input.serviceRevision || exchange.context.setlistId !== operation.input.plan.setlistId) throw error('Invalid Worship acknowledgement')
-    if (operation.selections && !sameDocument(exchange.plan, operation.input.plan)) throw error('Invalid arrangement acknowledgement')
+    // Also recover older journals queued before this Service-owned field was canonicalized.
+    const expectedPlan = operation.selections ? { ...operation.input.plan, name: state.exchange?.context.name } : operation.input.plan
+    if (operation.selections && !sameDocument(exchange.plan, expectedPlan)) throw error('Invalid arrangement acknowledgement')
     return change(current => current.pending?.id !== operation.id ? current : {
       ...current, exchange, pending: null, conflict: null, savedGeneration: operation.generation,
       // The acknowledgement never replaces the editor's newer local draft.

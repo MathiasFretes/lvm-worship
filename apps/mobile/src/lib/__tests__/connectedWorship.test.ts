@@ -48,6 +48,32 @@ function setup() {
   return { open, request, values, storage, disconnect: () => { offline = true }, reconnect: () => { offline = false }, switchAccount: () => { active = false }, failStorage: () => { writeError = true } }
 }
 
+it.each([false, true])('accepts the Service-owned versioned name without overwriting newer edits (legacy journal=%s)', async legacy => {
+  const app = setup()
+  const repo = app.open({ ...scope, annexId })
+  await repo.refresh()
+  await repo.edit(draft => addVersion({ ...draft, context: { ...draft.context, name: 'Earlier musical name' } }))
+  const queued = await repo.queue()
+  expect(queued.pending!.input.plan.name).toBe(context.name)
+  if (legacy) {
+    const [key, value] = [...app.values.entries()][0]
+    const stored = JSON.parse(value)
+    stored.pending.input.plan.name = 'Earlier musical name'
+    app.values.set(key, JSON.stringify(stored))
+  }
+  let finish!: (value: Response) => void
+  app.request.mockImplementationOnce(() => new Promise<Response>(resolve => { finish = resolve }))
+  const sending = repo.flush()
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  await repo.edit(draft => ({ ...draft, context: { ...draft.context, name: 'New unsent local name' } }))
+  finish(response({ ...exchange, revision: 1, plan: queued.pending!.input.plan }))
+  const saved = await sending
+  expect(saved.pending).toBeNull()
+  expect(saved.savedGeneration).toBe(queued.generation)
+  expect(saved.generation).toBeGreaterThan(saved.savedGeneration)
+  expect(saved.draft!.context.name).toBe('New unsent local name')
+})
+
 it('recovers the exact durable operation after offline restart and scopes its native request', async () => {
   const app = setup()
   const repo = app.open()

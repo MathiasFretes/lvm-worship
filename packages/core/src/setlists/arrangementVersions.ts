@@ -40,7 +40,7 @@ export function parseArrangementSong(value: unknown): ArrangementSong {
     if (!text(section.kind, 80) || !text(section.label, 160) || !Array.isArray(section.lines) || !section.lines.length || section.lines.length > 1000) return invalid()
     for (const rawLine of section.lines) {
       const line = object(rawLine, ['text', 'chords'])
-      if (!text(line.text, 10000) || !Array.isArray(line.chords) || line.chords.length > 200) return invalid()
+      if (!text(line.text, 10000) || Array.from(line.text.replace(/^ +| +$/g, '')).length > 5000 || !Array.isArray(line.chords) || line.chords.length > 200) return invalid()
       for (const rawChord of line.chords) {
         const chord = object(rawChord, ['symbol', 'index'])
         if (!text(chord.symbol, 80) || !integer(chord.index, 0) || chord.index > line.text.length) return invalid()

@@ -52,6 +52,19 @@ describe('exact arrangement version selection', () => {
   ])('matches the canonical Service spelling for %s', (symbol, steps, flats, expected) => {
     expect(transposeArrangementChord(symbol as string, steps as number, flats as boolean)).toBe(expected)
   })
+  it('matches PostgreSQL line limits in codepoints while retaining UTF16 chord offsets', () => {
+    const song = structuredClone(record.document.song)
+    const line = song.sections[0].lines[0]
+    line.chords = []
+    for (const text of ['x'.repeat(5000), '😀'.repeat(5000), 'x'.repeat(5000) + ' ']) {
+      line.text = text
+      expect(() => parseArrangementSong(song)).not.toThrow()
+    }
+    for (const text of ['x'.repeat(5001), 'x'.repeat(5000) + '\t', '😀'.repeat(5000) + 'x']) {
+      line.text = text
+      expect(() => parseArrangementSong(song)).toThrow()
+    }
+  })
   it('requires an explicit version and valid key without changing major/minor mode', () => {
     expect(() => arrangementSongInKey(record.document.song, 'Am')).toThrow('mode')
     expect(() => arrangementSongInKey(record.document.song, 'unknown')).toThrow('mode')
