@@ -13,6 +13,7 @@ export * from './chordpro/solfege'
 export * from './chordpro/diatonicChords'
 // Key-spelled scale-degree notes + a spelling-preserving chord root
 export * from './chordpro/scaleDegrees'
+export * from './chordpro/presentation'
 // Pure text-editing helpers for the shared song editor (insert/wrap + presets)
 export * from './chordpro/editing'
 // Transposition + KEYS (chordpro/index.js)
@@ -49,6 +50,9 @@ export * from './setlists/copyName'
 export * from './setlists/setlistSummary'
 export * from './setlists/limits'
 export * from './setlists/offlineSetlists'
+export * from './setlists/arrangementVersions'
+export * from './setlists/arrangementPicker'
+export * from './songs/rehearsalNavigation'
 
 // Live sessions: fresh code generation + row queries + Realtime subscription
 export * from './sessions/sessionCode'

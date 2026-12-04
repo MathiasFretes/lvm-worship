@@ -1,0 +1,28 @@
+{
+  "origin": "http://127.0.0.1:58197",
+  "production": false,
+  "experiments": [
+    {
+      "permissions": [],
+      "permission": "denied",
+      "secureContext": true,
+      "visible": "visible",
+      "policy": true,
+      "error": {
+        "name": "NotAllowedError",
+        "message": "Wake Lock permission request denied"
+      }
+    },
+    {
+      "permissions": [
+        "screen-wake-lock"
+      ],
+      "permission": "granted",
+      "secureContext": true,
+      "visible": "visible",
+      "policy": true,
+      "acquired": true,
+      "released": true
+    }
+  ]
+}

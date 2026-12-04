@@ -1,8 +1,14 @@
 {
-  "_meta": { "needsReview": true, "reviewer": "", "reviewedAt": "" },
+  "settingsSaveError": "No se pudieron guardar estas preferencias. Se aplican solo a esta sesión; al reabrir podrían volver las anteriores.",
+  "_meta": {
+    "needsReview": true,
+    "reviewer": "",
+    "reviewedAt": ""
+  },
   "tools": "Herramientas de la canción",
   "scroll": "Desplazar",
   "columns": "Dividir en columnas",
+  "leftHanded": "Diagramas para zurdos",
   "diagrams": "Diagramas",
   "key": "Tono",
   "capo": "Capo",
@@ -60,5 +66,53 @@
   "columnWidth": "Ancho de columnas",
   "previousColumns": "Columnas anteriores",
   "nextColumns": "Columnas siguientes",
-  "mobileColumns": "Las dos columnas están disponibles en pantallas más anchas."
+  "mobileColumns": "Las dos columnas están disponibles en pantallas más anchas.",
+  "readingChords": "Lectura de acordes",
+  "relativeDegrees": "Grados relativos al tono seleccionado",
+  "simplify": "Simplificar extensiones de acordes",
+  "simplifySus": "Simplificar también acordes sus",
+  "simplifyAdd": "Simplificar también acordes add",
+  "displayOnly": "Solo cambia la lectura. El arreglo guardado y las exportaciones conservan los acordes originales. En tonos menores se usa la escala menor natural.",
+  "keepAwake": "Mantener la pantalla encendida durante el ensayo",
+  "screenAwake": {
+    "idle": "La protección está preparada. Iniciá el desplazamiento o entrá en pantalla completa para activarla.",
+    "requesting": "Solicitando mantener la pantalla encendida…",
+    "active": "La pantalla se mantendrá encendida durante este ensayo.",
+    "released": "El navegador liberó la protección de pantalla. Podés volver a solicitarla.",
+    "unavailable": "No se pudo mantener la pantalla encendida o se denegó el permiso. Podés seguir leyendo.",
+    "unsupported": "Este navegador no permite mantener la pantalla encendida.",
+    "retry": "Reintentar"
+  },
+  "navigation": {
+    "title": "Teclado y pedales de teclado",
+    "hint": "Dale foco a la lectura para navegar. Los atajos se desactivan en campos, botones y diálogos. El pedal debe enviar teclas; la conexión Bluetooth se gestiona desde tu dispositivo.",
+    "enabled": "Activar atajos de lectura",
+    "reading": "Lectura de ensayo",
+    "noKey": "Sin tecla",
+    "saveError": "No se pudieron guardar los atajos. Estos cambios se aplican solo a esta sesión.",
+    "actions": {
+      "previousSong": "Canción anterior",
+      "nextSong": "Canción siguiente",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente",
+      "previousSection": "Sección anterior",
+      "nextSection": "Sección siguiente"
+    },
+    "keys": {
+      "ArrowLeft": "Flecha izquierda",
+      "ArrowRight": "Flecha derecha",
+      "ArrowUp": "Flecha arriba",
+      "ArrowDown": "Flecha abajo",
+      "PageUp": "Re Pág",
+      "PageDown": "Av Pág",
+      "Space": "Espacio",
+      "Enter": "Enter",
+      "Home": "Inicio",
+      "End": "Fin",
+      "n": "N",
+      "p": "P",
+      "j": "J",
+      "k": "K"
+    }
+  }
 }

@@ -1,12 +1,14 @@
 // Turkish-style fixed-do solfège mapping for chord display.
 // Letter-based ChordPro stays canonical; this is presentation only.
+import { chordToDegrees, simplifyChord } from './presentation'
+import { parseChordSymbol } from './symbol'
 
 const ROOT_TO_SOLFEGE = {
   C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si',
 }
 
 export function rootToSolfege(rootWithAcc) {
-  const m = String(rootWithAcc || '').match(/^([A-G])([#b]?)$/)
+  const m = String(rootWithAcc || '').match(/^([A-G])([#b]{0,2})$/)
   if (!m) return rootWithAcc
   const [, base, acc] = m
   return (ROOT_TO_SOLFEGE[base] || base) + (acc || '')
@@ -14,19 +16,18 @@ export function rootToSolfege(rootWithAcc) {
 
 export function symToSolfege(sym) {
   if (!sym) return sym
-  const s = String(sym)
-  const slash = s.indexOf('/')
-  if (slash >= 0) {
-    return symToSolfege(s.slice(0, slash)) + '/' + symToSolfege(s.slice(slash + 1).split('/')[0])
-  }
-  const match = s.match(/^([A-G][#b]?)(.*)$/)
-  return match ? rootToSolfege(match[1]) + (match[2] || '') : s
+  const chord = parseChordSymbol(sym)
+  if (!chord) return sym
+  const [, letter, acc, quality, bass, bassAcc] = chord
+  return rootToSolfege(letter + acc) + quality + (bass ? '/' + rootToSolfege(bass + bassAcc) : '')
 }
 
 export function formatChord(sym, opts = {}) {
   if (!sym) return sym
-  if (opts.style === 'solfege') return symToSolfege(sym)
-  return String(sym)
+  const display = opts.simplify ? simplifyChord(sym, opts) : String(sym)
+  if (opts.style === 'solfege') return symToSolfege(display)
+  if (opts.style === 'numbers') return chordToDegrees(display, opts.key)
+  return display
 }
 
 export function formatKeyDisplay(key, style = 'letters') {

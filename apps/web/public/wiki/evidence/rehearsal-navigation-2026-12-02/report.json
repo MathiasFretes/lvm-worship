@@ -1,0 +1,29 @@
+{
+  "head": "4538317af97e4310815f0170e220d5c9f1818bce",
+  "sourceSha256": {
+    "src/pages/WorshipModePage.jsx": "f21fab4f1b4ddbda28dd2034936377029d213b6851ccb64661a63c42505a76b5",
+    "src/pages/worship-mode.css": "556062f6699aeefcfb54fdf224ab171f9bf844cb92f541b5120c0fe12901d279",
+    "src/features/song-practice/useRehearsalNavigation.js": "a30275d53fa189b671d67e4aca6e39d459a0b734acf5e2b310f18d60bad629a4",
+    "../../packages/core/src/songs/rehearsalNavigation.ts": "1d5064f45dea44149dc87c2101c86406438d4e1d6a07c6125787cbc14e46c823"
+  },
+  "checks": [
+    "Vertical paging and sequential section selection use the reading viewport",
+    "Custom Space/N bindings work, collisions are disabled and dialogs retain keyboard control",
+    "Multi-column reading pages horizontally",
+    "Repeated-song occurrences retain their own key and button focus does not navigate",
+    "Navigation leaves the actual IndexedDB rehearsal snapshot unchanged",
+    "Bindings survive reload and the off switch disables song shortcuts",
+    "Mobile settings remain labelled and fit without horizontal overflow"
+  ],
+  "physicalPedal": false,
+  "productionAccess": false,
+  "complete": true,
+  "oneColumnGeometry": {
+    "columnCount": "auto",
+    "clientWidth": 1440,
+    "scrollWidth": 1440,
+    "clientHeight": 833,
+    "scrollHeight": 12564
+  },
+  "temporarySourceRemoved": true
+}

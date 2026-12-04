@@ -13,6 +13,8 @@ import KeySelector from '../components/KeySelector'
 import { decodeSongIds, entriesFromOffline, initialOffsets, loadWorshipEntries, readWorshipSession, setlistReturnUrl, WORSHIP_SESSION_KEY } from './worshipModeModel'
 import { offlineOwner, subscribeOfflineAccess } from '../utils/setlists/offlineAccess'
 import { offlineSetlists } from '../hooks/useOfflineSetlists'
+import { REHEARSAL_ACTIONS, REHEARSAL_KEYS } from '@lavozmisionera/core/songs/rehearsalNavigation'
+import { useRehearsalNavigation } from '../features/song-practice/useRehearsalNavigation'
 import './worship-mode.css'
 
 const FIT_SIZES = [18, 17, 16, 15, 14]
@@ -32,7 +34,7 @@ function Control({ children, label, onClick, disabled = false, active = false, c
 }
 
 export default function WorshipMode() {
-  const { t } = useTranslation('pages')
+  const { t } = useTranslation(['pages', 'practice'])
   const { songIds = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -236,17 +238,11 @@ export default function WorshipMode() {
   }, [current, halfStep, index, isVerse])
   const setKey = (key) => setOffsets((previous) => previous.map((value, at) => at === index ? stepsBetween(current.baseKey, key) : value))
   const resetKey = () => setOffsets((previous) => previous.map((value, at) => at === index ? baseOffsets[index] || 0 : value))
-  useEffect(() => {
-    const onKey = (event) => {
-      if (/INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || '') || settingsOpen || moreOpen) return
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-        event.preventDefault()
-        move(event.key === 'ArrowRight' ? 1 : -1)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [move, settingsOpen, moreOpen])
+  const readingNavigation = useRehearsalNavigation({
+    contentRef, identity: `${offlineOwnerId}/${offlineId || ids.join(',')}/${index}`,
+    enabled: !!current && !settingsOpen && !moreOpen,
+    onSong: move, onActivity: wakeChrome,
+  })
 
   const onTouchStart = (event) => {
     const point = event.changedTouches?.[0]
@@ -301,7 +297,7 @@ export default function WorshipMode() {
 
   if (!ids.length && !offlineId) return <main className="lvm-worship-empty"><h1>Worship Mode</h1><p>Seleccioná canciones desde el repertorio.</p><button onClick={() => navigate('/setlist')}>Volver a repertorios</button></main>
 
-  return <main className="lvm-worship-mode worship__viewport" ref={viewportRef} onPointerDownCapture={wakeChrome} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+  return <main className="lvm-worship-mode worship__viewport" ref={viewportRef} onPointerDownCapture={event => { if (contentRef.current?.contains(event.target)) readingNavigation.clearSelection(); wakeChrome() }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
     <header className={`lvm-worship-header ${dimmed ? 'is-dimmed' : ''}`}>
       <Control label="Back to setlist" onClick={() => navigate(offlineId ? '/setlists' : setlistReturnUrl(ids, requestedKeys))}>←</Control>
       <div className="lvm-worship-heading">
@@ -315,11 +311,12 @@ export default function WorshipMode() {
       <Control label="Open settings" onClick={() => setSettingsOpen(true)}>⚙</Control>
     </header>
 
-    <div className="worship__content lvm-worship-content" ref={contentRef} style={{ fontSize: `${fontSize}px`, '--worship-columns': isVerse || mobile ? 1 : columns }}>
+    {readingNavigation.saveError && <p role="alert">{t('practice:navigation.saveError')}</p>}
+    <div className="worship__content lvm-worship-content" ref={contentRef} role="region" aria-label={t('practice:navigation.reading')} tabIndex={0} onWheel={readingNavigation.clearSelection} style={{ fontSize: `${fontSize}px`, '--worship-columns': isVerse || mobile || columns === 1 ? 'auto' : columns }}>
       {error && <p role="alert">{error}</p>}
       {!offlineId && !loading && !error && !current && <p role="status">No se encontraron canciones o versículos para este repertorio.</p>}
       {current?.notes ? <p className="lvm-worship-notes">{current.notes}</p> : null}
-      {current?.type === 'verse' ? <VerseView sections={current.sections} rtl={!!current.rtl} /> : current?.sections?.map((section, sectionIndex) => <section className="lvm-worship-section" key={sectionIndex}>
+      {current?.type === 'verse' ? <VerseView sections={current.sections} rtl={!!current.rtl} /> : current?.sections?.map((section, sectionIndex) => <section className="lvm-worship-section" data-rehearsal-section tabIndex={-1} aria-current={readingNavigation.sectionIndex === sectionIndex ? 'location' : undefined} key={sectionIndex}>
         {section.label && <h2 className="section">[{section.label}]</h2>}
         {section.lines.map((line, lineIndex) => line.instrumental
           ? showChords && <InstrumentalRow key={lineIndex} spec={line.instrumental} steps={currentOffset} preferFlat={flat} split={columns === 2} chordStyle={chordStyle} />
@@ -349,6 +346,15 @@ export default function WorshipMode() {
       {!mobile && !isVerse && <label><span>Columnas</span><select aria-label="Columns" value={columns} onChange={(event) => { setAutoFit(false); setColumns(Number(event.target.value)) }}><option value="1">1</option><option value="2">2</option></select></label>}
       {!isVerse && <><label><span>Semitono</span><input type="checkbox" checked={halfStep} onChange={(event) => setHalfStep(event.target.checked)} /></label><label><span>Tonalidad</span><KeySelector baseKey={current?.baseKey || 'C'} valueKey={displayedKey} disabled={!current} onChange={setKey} /></label><button onClick={resetKey}>Restablecer tonalidad</button></>}
       <label><span>Pantalla completa</span><button aria-label="Toggle fullscreen" onClick={toggleFullscreen}>Alternar</button></label>
+      <fieldset className="lvm-worship-key-settings">
+        <legend>{t('practice:navigation.title')}</legend>
+        <p>{t('practice:navigation.hint')}</p>
+        <label><span>{t('practice:navigation.enabled')}</span><input type="checkbox" checked={readingNavigation.preferences.enabled} onChange={event => readingNavigation.setPreferences(previous => ({ ...previous, enabled: event.target.checked }))} /></label>
+        {REHEARSAL_ACTIONS.map(action => <label key={action}><span>{t(`practice:navigation.actions.${action}`)}</span><select value={readingNavigation.preferences.bindings[action]} onChange={event => readingNavigation.setPreferences(previous => ({ ...previous, bindings: { ...previous.bindings, [action]: event.target.value } }))}>
+          <option value="">{t('practice:navigation.noKey')}</option>
+          {REHEARSAL_KEYS.map(key => <option key={key} value={key} disabled={REHEARSAL_ACTIONS.some(other => other !== action && readingNavigation.preferences.bindings[other] === key)}>{t(`practice:navigation.keys.${key}`)}</option>)}
+        </select></label>)}
+      </fieldset>
       <button className="lvm-worship-done" onClick={() => setSettingsOpen(false)}>Listo</button>
     </aside></div>}
 

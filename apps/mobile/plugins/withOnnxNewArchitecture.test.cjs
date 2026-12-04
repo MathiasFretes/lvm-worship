@@ -1,0 +1,28 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const test = require('node:test')
+const { patchOnnxAndroidAlignment } = require('./withOnnxNewArchitecture')
+const root = path.dirname(require.resolve('onnxruntime-react-native/package.json'))
+const actual = fs.readFileSync(path.join(root, 'android/CMakeLists.txt'), 'utf8')
+
+test('patches the pinned ONNX target with both official NDK r27 alignment flags', () => {
+  const patched = patchOnnxAndroidAlignment(actual)
+  assert.match(patched, /target_link_options\(onnxruntimejsi PRIVATE/)
+  assert.ok(patched.includes('"-Wl,-z,max-page-size=16384"'))
+  assert.ok(patched.includes('"-Wl,-z,common-page-size=16384"'))
+  assert.ok(patched.includes('target_link_libraries('))
+})
+test('is idempotent and preserves CRLF sources', () => {
+  const patched = patchOnnxAndroidAlignment(actual)
+  assert.equal(patchOnnxAndroidAlignment(patched), patched)
+  const crlf = actual.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n')
+  const result = patchOnnxAndroidAlignment(crlf)
+  assert.equal(result.replaceAll('\r\n', '').includes('\n'), false)
+  assert.equal(patchOnnxAndroidAlignment(result), result)
+})
+test('refuses changed targets or partially modified alignment blocks', () => {
+  assert.throws(() => patchOnnxAndroidAlignment(actual.replaceAll('onnxruntimejsi', 'other_target')), /ONNX/)
+  const patched = patchOnnxAndroidAlignment(actual)
+  assert.throws(() => patchOnnxAndroidAlignment(patched.replace('common-page-size=16384', 'common-page-size=4096')), /existing ONNX/)
+})

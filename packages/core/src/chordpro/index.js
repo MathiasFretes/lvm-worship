@@ -1,3 +1,5 @@
+import { parseChordSymbol } from './symbol'
+
 export function parseChordPro(text){
   const lines = text.replace(/\r\n/g,'\n').split('\n'); const meta={}; const blocks=[]; let current={section:'',lines:[]}
   const metaRe=/^\{\s*([^:}]+)\s*:\s*([^}]*)\s*\}\s*$/
@@ -68,33 +70,30 @@ export function stepsBetween(fromKey, toKey){
 export function transposeSym(sym, steps, preferFlat = false){
   // Legacy/simple behavior with a default preference; does not preserve original accidental.
   if (steps === 0) return sym
-  if(sym.includes('/')){
-    const [root, bass]=sym.split('/')
-    return transposeSym(root,steps,preferFlat)+'/'+transposeSym(bass,steps,preferFlat)
-  }
-  const m=sym.match(/^([A-G][#b]?)(.*)$/); if(!m) return sym
-  const i=KEYS.indexOf(norm(m[1])); if(i===-1) return sym
-  const root = KEYS[(i+steps+12)%12]
-  const outRoot = preferFlat && SHARP_TO_FLAT[root] ? SHARP_TO_FLAT[root] : root
-  return outRoot + (m[2]||'')
+  const chord = parseChordSymbol(sym); if (!chord) return sym
+  const [, letter, acc, quality, bass, bassAcc] = chord
+  const root = transposeNote(letter + acc, steps, preferFlat)
+  const low = bass ? transposeNote(bass + bassAcc, steps, preferFlat) : null
+  if (!root || (bass && !low)) return sym
+  return root + quality + (bass ? '/' + low : '')
+}
+
+function transposeNote(note, steps, preferFlat) {
+  const index = KEYS.indexOf(norm(note)); if (index < 0) return null
+  const shifted = KEYS[((index + steps) % 12 + 12) % 12]
+  return preferFlat && SHARP_TO_FLAT[shifted] ? SHARP_TO_FLAT[shifted] : shifted
 }
 
 // Preserve original accidental choice: flats stay flats, sharps stay sharps.
 export function transposeSymPrefer(sym, steps, defaultPreferFlat = false){
   if (steps === 0) return sym
-  if (sym.includes('/')){
-    const [root, bass]=sym.split('/')
-    return transposeSymPrefer(root, steps, defaultPreferFlat)+'/'+transposeSymPrefer(bass, steps, defaultPreferFlat)
-  }
-  const m = sym.match(/^([A-G])([#b]?)(.*)$/)
-  if (!m) return sym
-  const [, base, acc, rest] = m
-  const preferFlat = acc === 'b' ? true : (acc === '#' ? false : defaultPreferFlat)
-  const idx = KEYS.indexOf(norm(base + (acc || '')))
-  if (idx === -1) return sym
-  const root = KEYS[(idx + steps + 12) % 12]
-  const outRoot = preferFlat && SHARP_TO_FLAT[root] ? SHARP_TO_FLAT[root] : root
-  return outRoot + (rest || '')
+  const chord = parseChordSymbol(sym); if (!chord) return sym
+  const [, base, acc, quality, bass, bassAcc] = chord
+  const prefer = accidental => accidental.includes('b') ? true : accidental.includes('#') ? false : defaultPreferFlat
+  const root = transposeNote(base + acc, steps, prefer(acc))
+  const low = bass ? transposeNote(bass + bassAcc, steps, prefer(bassAcc)) : null
+  if (!root || (bass && !low)) return sym
+  return root + quality + (bass ? '/' + low : '')
 }
 
 // Map sharp roots to their flat enharmonics for display

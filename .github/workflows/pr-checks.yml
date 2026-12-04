@@ -1,8 +1,10 @@
 name: PR Checks
 
-# Web checks are blocking. Mobile/token checks retain their existing policy.
+# Web, mobile and generated-token checks are blocking.
 
 on:
+  push:
+    branches: ['claude/w2-integration-review-*']
   pull_request:
   workflow_dispatch:
 
@@ -99,7 +101,7 @@ jobs:
 
   # apps/mobile had no CI at all until now — its typecheck/test/i18n:check
   # scripts existed but nothing ran them, and every root script delegates to
-  # @lavozmisionera/web only. Warn-only to match the job above; these are the
+  # @lavozmisionera/web only. These blocking checks are the
   # cheap, OS-independent checks (no Xcode, no Gradle, no simulator).
   mobile:
     runs-on: ubuntu-latest
@@ -116,16 +118,13 @@ jobs:
       - name: Install deps
         run: npm ci
 
-      - name: Typecheck (warn-only)
-        continue-on-error: true
+      - name: Typecheck
         run: npm run typecheck -w @lavozmisionera/mobile
 
-      - name: Tests (warn-only)
-        continue-on-error: true
+      - name: Tests
         run: npm run test -w @lavozmisionera/mobile
 
-      - name: i18n parity (warn-only)
-        continue-on-error: true
+      - name: i18n parity
         # The mobile script reads locales/ off disk; the root i18n:check only
         # covers the web workspace, so this has to be invoked directly.
         run: npm run i18n:check -w @lavozmisionera/mobile
@@ -135,8 +134,7 @@ jobs:
   # and comparing. Separate job because it needs Node 22.18+ for TypeScript type
   # stripping, and bumping the job above would change what the web checks run on.
   #
-  # Warn-only to match this file's convention, but unlike lint/test this check is
-  # deterministic and starts green — it is a good candidate to make required.
+  # This deterministic check blocks generated-token drift.
   token-drift:
     runs-on: ubuntu-latest
     steps:
@@ -148,8 +146,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Design tokens match their generated Swift (warn-only)
-        continue-on-error: true
+      - name: Design tokens match their generated Swift
         # Invoked directly rather than through `npm run tokens:swift:check` so it
         # needs no install step — the generator has no dependencies and reads
         # native.ts directly.

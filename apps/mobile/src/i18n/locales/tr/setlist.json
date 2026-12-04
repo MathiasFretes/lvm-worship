@@ -1,6 +1,43 @@
 {
-  "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
+  "_meta": {
+    "reviewer": "",
+    "reviewedAt": "",
+    "needsReview": true
+  },
   "service": {
+    "recovery": {
+      "title": "Recover previous draft",
+      "description": "Choose a previous draft from this account and service. Nothing is sent automatically.",
+      "manual": "Manual draft",
+      "connected": "Previous connected draft",
+      "warning": "This replaces the current local repertoire. Export it first if needed. The original remains unchanged. Notes stay private on this device.",
+      "confirm": "Copy into current repertoire",
+      "close": "Close",
+      "pending": "The previous draft has a pending send. Resolve it before recovering.",
+      "changed": "The draft or account changed. Close this screen and try again.",
+      "invalid": "This draft is invalid or belongs to another service, repertoire or annex.",
+      "empty": "No previous draft was found for this service."
+    },
+    "arrangements": {
+      "preparationFilter": "Preparation status",
+      "genreFilter": "Genre",
+      "all": "All",
+      "title": "Arrangements for this annex",
+      "hint": "Choose an exact version. Your selection stays available offline; browsing other versions requires a connection.",
+      "search": "Search song, arrangement or genre",
+      "back": "Back to arrangements",
+      "empty": "No arrangements or versions are available in this annex.",
+      "noResults": "No arrangements match your search.",
+      "version": "{{name}} · version {{revision}}",
+      "new": "New",
+      "rehearsed": "Rehearsed",
+      "assembled": "Ready together",
+      "preview": "Version preview",
+      "previewHint": "Brief preview. The complete musical snapshot is added to the service.",
+      "add": "Add this version",
+      "loadError": "Could not load the arrangements. Check your connection and try again.",
+      "scopeChanged": "This service belongs to a different annex now. Keep your draft and open a new preparation link from Service."
+    },
     "connected": {
       "send": "Send for review",
       "refresh": "Update Service context",
@@ -10,11 +47,16 @@
       "local": "Your changes are saved on this device.",
       "sent": "Sent to LVM Service for review.",
       "conflict": "This service changed. Your local repertoire is safe. Cancel the pending send, update the context, then review and send again.",
-      "sendError": "Could not send the repertoire. Your local copy is safe. Check your connection and retry.",
-      "loadError": "Could not update the Service context. Saved local work has been kept. Check your connection and retry.",
+      "sendError": "Could not send the repertoire. Your local copy has been kept. Retry or ask for help.",
+      "loadError": "Could not update the Service context. Saved local work has been kept. Retry or ask for help.",
       "noAccess": "This service is unavailable or your permission changed. Your local repertoire has been kept.",
+      "permissionDenied": "You do not have permission to access this service. Ask your church leader for access. Your local repertoire has been kept.",
+      "sessionExpired": "Your session is no longer valid. Sign in again. Your local repertoire has been kept.",
+      "unavailable": "This service is unavailable. Ask your church leader for an updated link. Your local repertoire has been kept.",
       "noContext": "Connect to load this service for the first time.",
-      "invalidLink": "This Service link is unavailable. Open a new preparation link from LVM Service."
+      "invalidLink": "This Service link is unavailable. Open a new preparation link from LVM Service.",
+      "connectionError": "The server could not be reached. Your local repertoire has been kept. Check your connection and retry.",
+      "storageError": "Could not read or save the repertoire on this device. Saving has not been confirmed. Check available storage before closing the app."
     },
     "title": "LVM Service repertuvarı",
     "import": "Service bağlamını içe aktar",

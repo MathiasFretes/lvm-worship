@@ -150,11 +150,13 @@ the app scores 0% and loses Store visibility and publishing.
   "no debug symbols for native code" and Hermes/Reanimated/audio-api crashes
   symbolicate to raw addresses. Symbols ship only in the uploaded artifact; Play
   strips them from the user download.
-- **16 KB page sizes** are required for updates from **1 Feb 2027**. Expo SDK 55
-  / RN 0.83 / current AGP produce aligned output, and the one third-party native
-  dependency worth doubting is already clear —
-  `react-native-audio-api/android/build.gradle` sets `useLegacyPackaging = false`
-  explicitly for this. Nothing to configure; `npm run check:aab` is the proof.
+- **16 KB page sizes:** verify actual ELF LOAD/RELRO and APK ZIP alignment; an
+  SDK version or `useLegacyPackaging = false` alone is not proof. Physical QA on
+  2 December found ONNX Runtime 1.24.3's JSI library still using 4 KB LOAD alignment.
+  `plugins/withOnnxNewArchitecture.js` applies the two NDK r27 linker flags to that
+  pinned target during CNG. Keep the patch idempotent and review it before any
+  dependency upgrade. Run artifact checks on QA and release builds separately;
+  debug installation is not certification for Play or a 16 KB-page device.
 - **Baseline Profile:** `plugins/withBaselineProfile.js` ships
   `android-profile/baseline-prof.txt` into the native project on every prebuild.
   It is empty until recorded on a device — see `android-profile/README.md`, and

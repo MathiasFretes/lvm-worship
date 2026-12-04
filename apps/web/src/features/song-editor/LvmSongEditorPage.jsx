@@ -17,6 +17,7 @@ import { deleteEditableSong, loadEditableSong, saveEditableSong, submitEditableD
 import { readChordProFile, songFormFromRow, validateSongForm } from './songEditorModel'
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from './editorDraftJournal'
 import './lvm-song-editor.css'
+import BulkSongImport from './BulkSongImport'
 
 const SECTIONS = [
   { label: 'verse', directive: 'verse' },
@@ -34,7 +35,7 @@ export default function LvmSongEditorPage() {
   const accountId = session?.user?.id
   const journalRoute = personalId ? `personal:${personalId}` : slug ? `song:${slug}` : 'new'
   const { role, isAtLeast } = useRole()
-  const { songs, retry: refreshSongs } = useSongs()
+  const { songs, retry: refreshSongs, loading: catalogLoading, error: catalogError } = useSongs()
   const [revision, setRevision] = useState(0)
   const [status, setStatus] = useState('loading')
   const [existing, setExisting] = useState(null)
@@ -273,6 +274,7 @@ export default function LvmSongEditorPage() {
         </div>
         <button type="button" className="lvm-song-editor__secondary" onClick={cancel} disabled={saving}>{t('back')}</button>
       </header>
+      {accountId && !slug && !personalId && <BulkSongImport accountId={accountId} songs={songs} catalogReady={!catalogLoading && !catalogError} />}
 
       <section className="lvm-song-editor__finder" aria-label={t('finder')}>
         <label htmlFor="editor-find">{t('finder')}</label>

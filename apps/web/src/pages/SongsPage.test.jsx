@@ -27,6 +27,24 @@ beforeEach(() => {
 })
 
 describe('LVM song library', () => {
+  test('combines author with tag filters and resets author without clearing the tag', async () => {
+    library.songs = [
+      { id: 'jose', title: 'Canto primero', language: 'es', originalKey: 'G', tags: ['Navidad'], authors: ['José Pérez'], chordpro_content: '[G]Luz' },
+      { id: 'ana', title: 'Canto segundo', language: 'es', originalKey: 'G', tags: ['Navidad'], authors: ['Ana'], chordpro_content: '[G]Paz' },
+      { id: 'other', title: 'Canto tercero', language: 'es', originalKey: 'G', tags: ['Pascua'], authors: ['José Pérez'], chordpro_content: '[G]Vida' },
+    ]
+    renderLibrary()
+    await userEvent.click(screen.getByRole('button', { name: 'Navidad', exact: true }))
+    await userEvent.click(screen.getByText('Musical filters'))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Author or artist' }), { target: { value: 'perez jose' } })
+    expect(screen.getByRole('option', { name: /Canto primero/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Canto segundo/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Canto tercero/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Reset musical filters' }))
+    expect(screen.getByRole('searchbox', { name: 'Author or artist' })).toHaveValue('')
+    expect(screen.getByRole('option', { name: /Canto segundo/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Canto tercero/ })).not.toBeInTheDocument()
+  })
   test('separates loading, empty and failed catalog states', async () => {
     library.loading = true
     const view = renderLibrary()

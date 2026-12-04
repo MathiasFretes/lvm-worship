@@ -4,8 +4,8 @@ import { formatChord } from '../../utils/chordpro/solfege'
 import { transposeInstrumental, formatInstrumental } from '../../utils/songs/instrumental'
 import { buildChordRowsLayout } from '../../utils/songs/chordLineLayout'
 
-export function InstrumentalLine({ spec, steps, split, preferFlat }) {
-  const inst = transposeInstrumental(spec, steps, preferFlat)
+export function InstrumentalLine({ spec, steps, split, preferFlat, displayOptions = {} }) {
+  const inst = transposeInstrumental(spec, steps, preferFlat, displayOptions)
   const rows = formatInstrumental(inst, { split })
   if (!rows.length) return null
   return (
@@ -29,7 +29,7 @@ export function InstrumentalLine({ spec, steps, split, preferFlat }) {
 }
 
 
-export function MeasuredLine({ plain, chords, steps, showChords, preferFlat, chordStyle = 'letters', onChordSelect }){
+export function MeasuredLine({ plain, chords, steps, showChords, preferFlat, chordStyle = 'letters', displayOptions, onChordSelect }){
   const hostRef = useRef(null)
   const canvasRef = useRef(null)
   const [state, setState] = useState({ rows: [{ text: '', offsets: [] }], padTop: 0 })
@@ -78,7 +78,7 @@ export function MeasuredLine({ plain, chords, steps, showChords, preferFlat, cho
       width: hostW,
       measureLyric,
       measureChord,
-      transposeSym: (sym) => formatChord(transposeSymPrefer(sym, steps, preferFlat), { style: chordStyle }),
+      transposeSym: (sym) => formatChord(transposeSymPrefer(sym, steps, preferFlat), { style: chordStyle, ...displayOptions }),
       spaceWidth: measureLyric(' ') || 0,
     })
 
@@ -90,7 +90,7 @@ export function MeasuredLine({ plain, chords, steps, showChords, preferFlat, cho
     const gap = 4
     const padTop = Math.ceil(chordAscent + gap) // reserve space above lyrics
     setState({ rows, padTop })
-  }, [plain, chords, steps, showChords, preferFlat, chordStyle, measureKey, onChordSelect])
+  }, [plain, chords, steps, showChords, preferFlat, chordStyle, displayOptions, measureKey, onChordSelect])
 
   // Recalculate on container resize (orientation/viewport changes)
   useEffect(() => {

@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { availableLibraryKeys, EMPTY_LIBRARY_FILTERS, matchesLibraryFilters, validLibraryRange } from '../../../../../packages/core/src/songs/libraryFilters'
 
 describe('shared library musical filters', () => {
+  it('matches authors in both catalog shapes without accents or case and combines musical constraints', () => {
+    const filters = { ...EMPTY_LIBRARY_FILTERS, author: ' PEREZ jose ', key: 'D', minBpm: '90' }
+    expect(matchesLibraryFilters({ artist: 'José Pérez', default_key: 'D', tempo: 100 }, filters)).toBe(true)
+    expect(matchesLibraryFilters({ authors: ['José Pérez', 'Ana'], originalKey: 'D', tempo: 100 }, filters)).toBe(true)
+    expect(matchesLibraryFilters({ authors: ['José Pérez'], originalKey: 'G', tempo: 100 }, filters)).toBe(false)
+    expect(matchesLibraryFilters({ authors: ['José', 'Pérez'], originalKey: 'D', tempo: 100 }, filters)).toBe(false)
+    expect(matchesLibraryFilters({ artist: null, authors: null }, { ...EMPTY_LIBRARY_FILTERS, author: 'José' })).toBe(false)
+    expect(matchesLibraryFilters({}, { ...EMPTY_LIBRARY_FILTERS, author: '  ' })).toBe(true)
+  })
   it('combines key, inclusive tempo boundaries and personal source on both catalog shapes', () => {
     const filters = { ...EMPTY_LIBRARY_FILTERS, key: 'F♯m', minBpm: '80', maxBpm: '120', source: 'personal' as const }
     expect(matchesLibraryFilters({ default_key: 'F#m', tempo: 80, source: 'personal' }, filters)).toBe(true)

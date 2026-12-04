@@ -23,6 +23,7 @@ export default function KeySelector({
   title,
   style,
   className,
+  id,
 }){
   const minor = isMinorKey(baseKey)
   const valueRoot = keyRoot(valueKey || baseKey)
@@ -43,7 +44,7 @@ export default function KeySelector({
   }
 
   return (
-    <select value={valueRoot} onChange={handleChange} disabled={disabled} title={title} style={style} className={className}>
+    <select id={id} value={valueRoot} onChange={handleChange} disabled={disabled} title={title} style={style} className={className}>
       {options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
     </select>
   )

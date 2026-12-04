@@ -43,7 +43,8 @@ function KeyPickerContent({
 }: KeyPickerProps) {
   const t = useTheme()
   const { t: tx } = useTranslation(['song', 'common'])
-  const current = currentKey ? (normKey(currentKey) as string) : null
+  const minor = !!nativeKey?.endsWith('m')
+  const current = currentKey ? (normKey(minor ? currentKey.replace(/m$/, '') : currentKey) as string) : null
 
   // Default the spelling from the current/native key. The content mounts fresh
   // on every open (formSheet route), so the initializer re-seeds per open.
@@ -51,7 +52,7 @@ function KeyPickerContent({
     defaultAccidental(currentKey ?? nativeKey),
   )
 
-  const labels = accidental === 'flat' ? FLAT_KEYS : (KEYS as readonly string[])
+  const labels = (accidental === 'flat' ? FLAT_KEYS : (KEYS as readonly string[])).map(key => key + (minor ? 'm' : ''))
 
   return (
     <FormSheetShell title={tx('keyPicker.title')} onAction={onClose}>

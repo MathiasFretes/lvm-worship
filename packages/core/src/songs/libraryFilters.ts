@@ -1,11 +1,16 @@
+import { normalizeSongQuery } from './search'
+
 export type LibraryFilters = {
+  author?: string
   key: string
   minBpm: string
   maxBpm: string
   source: 'all' | 'catalog' | 'personal'
 }
-export const EMPTY_LIBRARY_FILTERS: LibraryFilters = { key: '', minBpm: '', maxBpm: '', source: 'all' }
+export const EMPTY_LIBRARY_FILTERS: LibraryFilters = { author: '', key: '', minBpm: '', maxBpm: '', source: 'all' }
 type FilterSong = {
+  artist?: string | null
+  authors?: readonly string[] | null
   default_key?: string | null
   originalKey?: string | null
   tempo?: number | null
@@ -29,6 +34,11 @@ export function validLibraryRange(filters: Pick<LibraryFilters, 'minBpm' | 'maxB
 
 export function matchesLibraryFilters(song: FilterSong, filters: LibraryFilters) {
   if (!validLibraryRange(filters)) return false
+  const author = normalizeSongQuery(filters.author || '')
+  if (author) {
+    const names = [song.artist || '', ...(song.authors || [])].map(normalizeSongQuery)
+    if (!names.some(name => author.split(/\s+/).every(term => name.includes(term)))) return false
+  }
   const personal = song.source === 'personal' || song.isPersonal === true
   if (filters.source === 'personal' && !personal || filters.source === 'catalog' && personal) return false
   if (filters.key && libraryKey(song.default_key || song.originalKey || '') !== libraryKey(filters.key)) return false

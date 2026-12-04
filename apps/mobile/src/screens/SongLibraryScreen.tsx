@@ -22,6 +22,8 @@ import { buildSectionListLayout, cellLayoutAt, listRowHeight, sectionHeaderHeigh
 import { useIsTabletWidth } from '../lib/useIsTabletWidth'
 import { useSongList, type Song } from '../lib/useSongList'
 import { useTheme } from '../theme/ThemeProvider'
+import { usesVpsBackend } from '../lib/supabase'
+import Button from '../components/Button'
 
 type Row = Song | Song[]
 type Section = Omit<LibrarySection, 'data'> & { data: Row[] }
@@ -103,7 +105,7 @@ export default function SongLibraryScreen() {
     ? sections.map((section) => section.letter).filter((letter): letter is string => Boolean(letter))
     : []), [azEnabled, sections])
   const filtersActive = sortKey !== 'title' || sortDir !== 'asc' || tags.size > 0 ||
-    !!musicFilters.key || !!musicFilters.minBpm || !!musicFilters.maxBpm || musicFilters.source !== 'all'
+    !!musicFilters.author?.trim() || !!musicFilters.key || !!musicFilters.minBpm || !!musicFilters.maxBpm || musicFilters.source !== 'all'
 
   function openSong(song: Song) {
     router.push({
@@ -225,6 +227,7 @@ export default function SongLibraryScreen() {
   }
 
   return <Screen edges={['top', 'left', 'right']}>
+    {usesVpsBackend && <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}><Button title={t('bulk.title')} variant="secondary" onPress={() => router.push('/library/import')} /></View>}
     <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: theme.spacing.md }}>
         <Text style={{ ...theme.typography.largeTitle, color: theme.colors.ink }}>{t('library.title')}</Text>

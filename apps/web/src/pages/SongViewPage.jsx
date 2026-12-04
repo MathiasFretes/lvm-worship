@@ -502,7 +502,7 @@ export default function SongView(){
 
   return (
     <SongPracticeWorkspace key={entry.id} songId={entry.id} parsed={parsed} baseKey={baseKey} toKey={toKey} onKeyChange={setToKey} chordStyle={chordStyle} showChords={showChords} onChordsChange={() => setShowChords(value => !value)} twoCols={twoColsView} onColumnsChange={toggleColumns} isNarrow={isNarrow} favorite={!isPersonal ? <StarButton songId={entry?.dbId} /> : null} onDownload={!isPersonal ? () => setMobileActionsOpen(true) : null} editHref={editHref} onMusicSettingsChange={setPracticeMusic}>
-      {({ notation, showTabs, showStrumming, beforeChart, afterChart, onChordSelect }) => (<>
+      {({ displayOptions, notation, showTabs, showStrumming, beforeChart, afterChart, onChordSelect }) => (<>
       {helmet}
       <Busy busy={busy} />
       <PageHeader
@@ -570,6 +570,7 @@ export default function SongView(){
                                                 <InstrumentalLine
                                                         key={key}
                                                         spec={ln.instrumental}
+                                                        displayOptions={displayOptions}
                                                         steps={steps}
                                                         preferFlat={preferFlat}
                                                         split={!isNarrow && twoColsView}
@@ -595,6 +596,7 @@ export default function SongView(){
                                                 showChords={showChords}
                                                 preferFlat={preferFlat}
                                                 chordStyle={notation}
+                                                displayOptions={displayOptions}
                                                 onChordSelect={onChordSelect}
                                         />
                                 )

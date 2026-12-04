@@ -49,6 +49,7 @@ export const LAUNCH_STORAGE_KEYS = [
   'lvm.readingStreak.v1',
   'lvm.readerReminder.v1', // readerReminder.ts       → DEFAULT_READER_REMINDER
   'lvm.viewer.columns.v2', // viewerPrefs.ts          → DEFAULT_COLUMNS (1)
+  'lvm.viewer.chord-reading.v1',
   'lvm.bible.translation.v1',
   'lvm.reader.settings.v1', // readerSettings.ts       → defaultReaderSettings
   'lvm.reflection.today.v1', // reflectionDayStore.ts   → null (nothing cached)

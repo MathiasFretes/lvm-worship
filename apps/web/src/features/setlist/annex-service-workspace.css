@@ -1,0 +1,9 @@
+.lvm-annex-workspace { display: grid; align-content: start; gap: var(--space-4); overflow-wrap: anywhere; overflow-y: auto; }
+.lvm-annex-workspace__columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.lvm-annex-workspace__columns > * { flex: 1; min-width: min(100%, calc(var(--space-6) * 12)); }
+.lvm-annex-workspace section { display: grid; gap: var(--space-3); min-width: 0; }
+.lvm-annex-workspace ul, .lvm-annex-workspace ol { display: grid; gap: var(--space-3); padding-inline-start: var(--space-5); }
+.lvm-annex-workspace li { min-width: 0; }
+.lvm-annex-workspace li > button { white-space: normal; text-align: start; height: auto; }
+.lvm-annex-workspace__chords { color: var(--lvm-brand-gold); }
+.lvm-annex-workspace :is(button, select, input, a):focus-visible { outline: 2px solid var(--lvm-focus-ring); outline-offset: 2px; }

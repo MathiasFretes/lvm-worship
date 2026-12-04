@@ -423,6 +423,8 @@ export default function Songs(){
             <details className="lvm-song-library__music">
               <summary>{t('songs.filters.title')}</summary>
               <div className="lvm-song-library__music-fields">
+                <Input id="library-author" label={t('songs.filters.author')} type="search" value={musicFilters.author || ''}
+                  onChange={event => setMusicFilters({ ...musicFilters, author: event.target.value })} />
                 <Field label={t('songs.filters.key')}>
                   <select className="lvm-input" value={musicFilters.key} onChange={event => setMusicFilters({ ...musicFilters, key: event.target.value })}>
                     <option value="">{t('songs.filters.anyKey')}</option>

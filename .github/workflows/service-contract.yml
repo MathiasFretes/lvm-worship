@@ -1,7 +1,7 @@
 name: Service contract
 on:
   push:
-    branches: [codex/service-contract]
+    branches: [codex/service-contract, 'claude/w2-integration-review-*']
   pull_request:
   workflow_dispatch:
 permissions:

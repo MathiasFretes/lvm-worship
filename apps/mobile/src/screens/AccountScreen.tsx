@@ -15,7 +15,7 @@ import GlassSurface from '../components/GlassSurface'
 import FormSheetShell from '../components/FormSheetShell'
 import { useFormSheet } from '../lib/formSheetHost'
 import { useTheme } from '../theme/ThemeProvider'
-import { supabase } from '../lib/supabase'
+import { supabase, usesVpsBackend } from '../lib/supabase'
 import { useCurrentUser } from '../lib/currentUser'
 import { useProfileSprite } from '../lib/useProfileSprite'
 import { useDisplayName, setLocalDisplayName } from '../lib/useDisplayName'
@@ -79,7 +79,8 @@ export default function AccountScreen() {
   }
 
   function onSignOut() {
-    Alert.alert(tx('settings:signOutAlert.title'), tx('settings:signOutAlert.message'), [
+    const message = tx('settings:signOutAlert.message') + (usesVpsBackend ? `\n\n${tx('offline:packages.signOutWarning')}` : '')
+    Alert.alert(tx('settings:signOutAlert.title'), message, [
       { text: tx('common:cancel'), style: 'cancel' },
       {
         text: tx('settings:signOutAlert.confirm'),

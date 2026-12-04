@@ -1,6 +1,43 @@
 {
-  "_meta": { "reviewer": "", "reviewedAt": "", "needsReview": true },
+  "_meta": {
+    "reviewer": "",
+    "reviewedAt": "",
+    "needsReview": true
+  },
   "service": {
+    "recovery": {
+      "title": "Recuperar borrador anterior",
+      "description": "Elegí un borrador anterior de esta cuenta y culto. No se envía nada automáticamente.",
+      "manual": "Borrador manual",
+      "connected": "Borrador conectado anterior",
+      "warning": "Esto reemplaza el repertorio local actual. Exportalo primero si necesitás conservarlo. El original queda intacto. Las notas siguen siendo privadas en este dispositivo.",
+      "confirm": "Copiar al repertorio actual",
+      "close": "Cerrar",
+      "pending": "El borrador anterior tiene un envío pendiente. Resolvelo antes de recuperarlo.",
+      "changed": "Cambió el borrador o la cuenta. Cerrá esta pantalla y volvé a intentarlo.",
+      "invalid": "Este borrador no es válido o pertenece a otro culto, repertorio o anexo.",
+      "empty": "No se encontró un borrador anterior para este culto."
+    },
+    "arrangements": {
+      "preparationFilter": "Estado de preparación",
+      "genreFilter": "Género",
+      "all": "Todos",
+      "title": "Arreglos de este anexo",
+      "hint": "Elegí una versión exacta. Tu selección se conserva sin conexión; consultar otras versiones requiere conexión.",
+      "search": "Buscar canción, arreglo o género",
+      "back": "Volver a los arreglos",
+      "empty": "No hay arreglos o versiones disponibles en este anexo.",
+      "noResults": "No hay arreglos que coincidan con la búsqueda.",
+      "version": "{{name}} · versión {{revision}}",
+      "new": "Nueva",
+      "rehearsed": "Ensayada",
+      "assembled": "Ensamblada",
+      "preview": "Vista previa de la versión",
+      "previewHint": "Vista previa breve. Se agrega al culto el contenido musical completo.",
+      "add": "Agregar esta versión",
+      "loadError": "No se pudieron cargar los arreglos. Revisá la conexión y reintentá.",
+      "scopeChanged": "Este culto pertenece ahora a otro anexo. Conservá tu borrador y abrí un nuevo enlace de preparación desde Service."
+    },
     "connected": {
       "send": "Enviar a revisión",
       "refresh": "Actualizar contexto de Service",
@@ -10,11 +47,16 @@
       "local": "Tus cambios están guardados en este dispositivo.",
       "sent": "Enviado a LVM Service para revisión.",
       "conflict": "Este culto cambió. Tu repertorio local está a salvo. Cancelá el envío pendiente, actualizá el contexto, revisá y volvé a enviar.",
-      "sendError": "No se pudo enviar el repertorio. Tu copia local está a salvo. Revisá tu conexión y reintentá.",
-      "loadError": "No se pudo actualizar el contexto de Service. Se conserva el trabajo local. Revisá tu conexión y reintentá.",
+      "sendError": "No se pudo enviar el repertorio. Se conserva tu copia local. Reintentá o pedí ayuda.",
+      "loadError": "No se pudo actualizar el contexto de Service. Se conserva el trabajo local. Reintentá o pedí ayuda.",
       "noAccess": "Este culto no está disponible o cambiaron tus permisos. Se conserva tu repertorio local.",
+      "permissionDenied": "No tenés permiso para acceder a este culto. Pedí acceso al responsable de tu iglesia. Se conserva tu repertorio local.",
+      "sessionExpired": "Tu sesión ya no es válida. Volvé a iniciar sesión. Se conserva tu repertorio local.",
+      "unavailable": "Este culto no está disponible. Pedí un enlace actualizado al responsable de tu iglesia. Se conserva tu repertorio local.",
       "noContext": "Conectate para cargar este culto por primera vez.",
-      "invalidLink": "Este enlace de Service no está disponible. Abrí un nuevo enlace de preparación desde LVM Service."
+      "invalidLink": "Este enlace de Service no está disponible. Abrí un nuevo enlace de preparación desde LVM Service.",
+      "connectionError": "No se pudo conectar con el servidor. Se conserva tu repertorio local. Revisá tu conexión y reintentá.",
+      "storageError": "No se pudo leer o guardar el repertorio en este dispositivo. No se confirmó el guardado. Revisá el espacio disponible antes de cerrar la app."
     },
     "title": "Repertorio de LVM Service",
     "import": "Importar contexto de Service",
